@@ -589,6 +589,49 @@
 
   /* notes */
   .note-row .row-info span{white-space:normal; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;}
+
+  /* ---------- SkillPath ---------- */
+  .sp-card{display:flex; align-items:center; gap:14px; width:100%; text-align:left; margin-top:14px; padding:16px; border-radius:22px; background:linear-gradient(135deg,rgba(184,243,74,.2),rgba(79,110,247,.10)); border:1px solid rgba(184,243,74,.38);}
+  .sp-card:hover{border-color:var(--accent);}
+  .sp-card .sp-ico{width:54px; height:54px; border-radius:16px; background:var(--accent); color:var(--accent-ink); display:grid; place-items:center; flex-shrink:0;}
+  .sp-card .sp-txt{flex:1; min-width:0;}
+  .sp-card b{display:block; font:700 16px 'Sora',sans-serif; margin-bottom:2px;}
+  .sp-card .sp-txt span{font-size:13px; color:var(--dim); line-height:1.4; display:block;}
+  .sp-card .sp-go{flex-shrink:0; padding:9px 14px; border-radius:999px; background:var(--accent); color:var(--accent-ink); font-size:12.5px; font-weight:700;}
+  .sp-hero{background:linear-gradient(135deg,rgba(184,243,74,.16),rgba(79,110,247,.10)); border:1px solid rgba(184,243,74,.3); border-radius:22px; padding:18px;}
+  .sp-hero h3{font-size:19px; margin-bottom:12px;}
+  .sp-hero .search{margin-bottom:10px;}
+  .sp-row2{display:flex; gap:10px; align-items:center;}
+  .sp-row2 .select{flex:1;}
+  .sp-sub{font-size:12px; letter-spacing:.06em; text-transform:uppercase; color:var(--faint); margin:18px 0 8px; font-weight:600;}
+  .sp-cont{display:flex; align-items:center; gap:14px; width:100%; text-align:left; padding:14px; border-radius:18px; background:var(--panel2); border:1px solid rgba(184,243,74,.35); margin-top:14px;}
+  .sp-cont strong{display:block; font-size:14.5px;} .sp-cont span{font-size:12.5px; color:var(--dim);}
+  .sp-meta{display:flex; gap:8px; flex-wrap:wrap; margin:10px 0 4px;}
+  .sp-list{list-style:none;} .sp-list li{padding-left:18px; position:relative; margin-bottom:8px; font-size:14px; line-height:1.5;}
+  .sp-list li::before{content:""; position:absolute; left:0; top:9px; width:7px; height:7px; border-radius:50%; background:var(--accent);}
+  .sp-lrow{display:flex; align-items:center; gap:12px; padding:11px 12px; border-radius:12px; background:var(--bg2); border:1px solid var(--line); margin-top:8px; cursor:pointer; font-size:14px;}
+  .sp-lrow:hover{border-color:var(--line-hi);}
+  .sp-lrow .ck{width:24px; height:24px; border-radius:50%; border:2px solid var(--line-hi); display:grid; place-items:center; flex-shrink:0; color:transparent;}
+  .sp-lrow.done .ck{background:var(--accent); border-color:var(--accent); color:var(--accent-ink);}
+  .sp-lrow .lt{flex:1; min-width:0;}
+  .sp-lrow small{display:block; color:var(--faint); font-size:12px; margin-top:1px;}
+  .sp-src a{color:var(--accent); text-decoration:underline; word-break:break-word; font-size:13.5px;}
+  .sp-src li{margin-bottom:6px;}
+  .sp-load{display:flex; flex-direction:column; align-items:center; gap:12px; text-align:center; padding:30px 18px; color:var(--dim); font-size:14px;}
+  .sp-ask{display:flex; gap:8px; margin-top:6px;}
+  .sp-ask input{flex:1; min-width:0; background:var(--panel2); border:1px solid var(--line); border-radius:999px; padding:12px 16px; font-size:14px; outline:none; color:var(--ink);}
+  .sp-ask input:focus{border-color:var(--accent);}
+  .sp-ans{margin-top:10px;}
+  .sp-ans .bubble{background:var(--panel2); border:1px solid var(--line); border-radius:16px; font-size:14px; line-height:1.55; padding:12px 14px; white-space:pre-wrap; margin-bottom:8px;}
+  .sp-note{font-size:12px; color:var(--faint); line-height:1.5; margin-top:12px;}
+  .sp-task{font-size:14.5px; line-height:1.6; white-space:pre-wrap;}
+  @media (min-width:1100px){
+    body.desk-on #s-home > .sp-card{grid-column:1 / -1; grid-row:5;}
+    body.desk-on #s-home > .followup{grid-row:6;}
+    body.desk-on #s-home > .ivory{grid-row:7 / span 2;}
+    body.desk-on #s-home > .hd-dl{grid-row:7;}
+    body.desk-on #s-home > .hd-plan{grid-row:8;}
+  }
 </style>
 </head>
 <body>
@@ -631,6 +674,12 @@
       <button class="qtile" data-action="nav" data-arg="study"><span class="q-ico"><i data-i="grid" data-s="28"></i></span>Study Space</button>
       <button class="qtile" data-action="nav" data-arg="intel"><span class="q-ico"><i data-i="chart" data-s="28"></i></span>Insights</button>
     </div>
+
+    <button class="sp-card" data-action="nav" data-arg="skillpath">
+      <span class="sp-ico"><i data-i="spark" data-s="28"></i></span>
+      <span class="sp-txt"><b>SkillPath</b><span>Build a practical skill with your AI instructor.</span></span>
+      <span class="sp-go">Explore</span>
+    </button>
 
     <button class="followup" data-action="nav" data-arg="meeting" style="margin-top:14px;"><i data-i="group" data-s="20"></i><span>Study meeting: talk it through with up to 8 classmates</span><i data-i="chev" data-s="18"></i></button>
 
@@ -837,6 +886,46 @@
     </aside>
   </section>
 
+  <!-- ================= SKILLPATH HOME ================= -->
+  <section id="s-skillpath" class="screen">
+    <div class="head"><button class="icon-btn" data-action="back" aria-label="Back"><i data-i="back"></i></button><h2>SkillPath</h2></div>
+    <div class="sp-hero">
+      <h3>What would you like to learn?</h3>
+      <div class="search"><i data-i="search" data-s="18"></i><input id="spSearch" type="text" maxlength="80" placeholder="e.g. Python, graphic design, public speaking" autocomplete="off"></div>
+      <div class="sp-row2">
+        <select id="spLevel" class="select" aria-label="Level">
+          <option value="beginner">Beginner</option><option value="intermediate">Intermediate</option><option value="advanced">Advanced</option>
+        </select>
+        <button class="btn btn-lime btn-sm" id="spBuildBtn" data-action="spBuild" hidden>Build course</button>
+      </div>
+      <div class="form-error" id="spError" style="margin-top:12px;"></div>
+      <p class="muted" id="spBuildHint" style="margin-top:10px; font-size:12.5px;" hidden>No matching course? IMOWE researches the skill and builds one for you. It can take up to a minute.</p>
+    </div>
+    <div id="spContinue"></div>
+    <div class="sp-sub">Explore categories</div>
+    <div class="chips" id="spCats"></div>
+    <div class="chips" id="spSuggest" style="margin-top:-6px;"></div>
+    <div class="sp-sub" id="spCatTitle">Courses</div>
+    <div id="spCatalogue"><p class="muted">Loading…</p></div>
+    <div class="sp-sub">My learning</div>
+    <div id="spMy"><p class="muted">Loading…</p></div>
+    <div class="sp-sub">Certificates</div>
+    <div class="row" style="cursor:default;"><div class="row-ico dark"><i data-i="cap" data-s="22"></i></div><div class="row-info"><strong>IMOWE certificates</strong><span>Coming soon. Finish courses now and they will count.</span></div><span class="badge soft">Soon</span></div>
+    <p class="sp-note">Courses are written by AI from web research and may contain mistakes. Check important facts against the sources listed on each course.</p>
+  </section>
+
+  <!-- ================= SKILLPATH COURSE ================= -->
+  <section id="s-skillcourse" class="screen">
+    <div class="head"><button class="icon-btn" data-action="back" aria-label="Back"><i data-i="back"></i></button><h2 id="spcTitle">Course</h2></div>
+    <div id="spCourseBody"><p class="muted">Loading…</p></div>
+  </section>
+
+  <!-- ================= SKILLPATH LESSON ================= -->
+  <section id="s-skilllesson" class="screen">
+    <div class="head"><button class="icon-btn" data-action="spBackCourse" aria-label="Back to course"><i data-i="back"></i></button><h2 id="spLTitle">Lesson</h2></div>
+    <div id="spLessonBody"><p class="muted">Loading…</p></div>
+  </section>
+
   <!-- ================= HELP ================= -->
   <section id="s-help" class="screen">
     <div class="head"><button class="icon-btn" data-action="back" aria-label="Back"><i data-i="back"></i></button><h2>Help &amp; Support</h2></div>
@@ -986,6 +1075,7 @@
   <button class="sn" data-action="nav" data-arg="home"><i data-i="home"></i><span>Home</span></button>
   <button class="sn" data-action="nav" data-arg="tutor"><i data-i="bot"></i><span>AI Tutor</span></button>
   <button class="sn" data-action="nav" data-arg="study"><i data-i="grid"></i><span>Study Spaces</span></button>
+  <button class="sn" data-action="nav" data-arg="skillpath"><i data-i="spark"></i><span>SkillPath</span></button>
   <button class="sn" data-action="nav" data-arg="library"><i data-i="book"></i><span>Library</span></button>
   <button class="sn" data-action="nav" data-arg="meeting"><i data-i="group"></i><span>Study Meetings</span></button>
   <button class="sn" data-action="nav" data-arg="deadlines"><i data-i="cal"></i><span>Deadlines</span></button>
@@ -1580,7 +1670,7 @@ let currentFilter = 'current';
 
 const navStack = [];
 let currentScreenName = 'landing', isAdmin = false, sidePlanAt = 0;
-const activeMainFor = { home:'home', library:'library', study:'study', course:'study', material:'study', tutor:'tutor', video:'tutor', profile:'profile', memory:'profile', intel:'profile', recs:'profile', summary:'study', flashcards:'study', meeting:'home', deadlines:'home', help:'profile', plans:'profile', admin:'profile' };
+const activeMainFor = { home:'home', library:'library', study:'study', course:'study', material:'study', tutor:'tutor', video:'tutor', profile:'profile', memory:'profile', intel:'profile', recs:'profile', summary:'study', flashcards:'study', meeting:'home', deadlines:'home', skillpath:'home', skillcourse:'home', skilllesson:'home', help:'profile', plans:'profile', admin:'profile' };
 
 function showScreen(name, { push = true } = {}){
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
@@ -1600,14 +1690,14 @@ function go(name, opts = {}){
   if (name !== 'video' && typeof stopVideo === 'function') stopVideo();
   showScreen(name, opts);
   if (opts.noload) return;
-  const loaders = { home:loadHome, library:loadLibrary, study:loadStudy, profile:loadProfile, memory:loadMemory, intel:loadIntel, recs:loadRecs, deadlines:loadDeadlines, help:loadHelp, plans:loadPlans, admin:loadAdmin };
+  const loaders = { home:loadHome, library:loadLibrary, study:loadStudy, profile:loadProfile, memory:loadMemory, intel:loadIntel, recs:loadRecs, deadlines:loadDeadlines, skillpath:loadSkillPath, help:loadHelp, plans:loadPlans, admin:loadAdmin };
   loaders[name] && loaders[name]();
 }
 
 function goBack(){
   navStack.pop();
   const prev = navStack[navStack.length - 1] || 'home';
-  go(prev, { push:false, noload:['course','material','tutor','video'].includes(prev) });
+  go(prev, { push:false, noload:['course','material','tutor','video','skillcourse','skilllesson'].includes(prev) });
 }
 
 function openAuth(type){
@@ -1744,6 +1834,17 @@ const ACTIONS = {
   meetInvite: () => shareMeetingInvite(),
   meetCopyCode: () => copyMeetingCode(),
 
+  spOpenCourse: (el) => openSpCourse(el.dataset.id),
+  spBuild: () => spBuild(),
+  spCat: (el) => spPickCat(el.dataset.arg),
+  spSuggest: (el) => { $('spSearch').value = el.dataset.arg; spSearchChanged(); $('spSearch').focus(); },
+  spPace: (el) => { sp.pace = parseInt(el.dataset.arg, 10); paintSpPace(); },
+  spEnroll: (el) => spEnroll(el),
+  spLesson: (el) => openSpLesson(el.dataset.id),
+  spWatch: () => spWatch(),
+  spComplete: (el) => spComplete(el),
+  spAsk: (el) => spAsk(el),
+  spBackCourse: () => { if (sp.courseId) openSpCourse(sp.courseId); else goBack(); },
   recStudy: (el) => openTutor({ courseId: el.dataset.space, prefill: `Explain "${el.dataset.topic}" in simple terms with an example.`, autoSend: true }),
   recPractice: (el) => openCourse(el.dataset.space, 'tests'),
   recStart: (el) => openTutor({ courseId: el.dataset.space }),
@@ -3293,7 +3394,7 @@ async function loadRecs(){
    ========================================================= */
 function paintSideNav(){
   const arg2main = { home:['home'], tutor:['tutor','video'], study:['study','course','material','summary','flashcards'], library:['library'],
-    meeting:['meeting'], deadlines:['deadlines'], memory:['memory'], intel:['intel'], plans:['plans'], admin:['admin'] };
+    meeting:['meeting'], deadlines:['deadlines'], skillpath:['skillpath','skillcourse','skilllesson'], memory:['memory'], intel:['intel'], plans:['plans'], admin:['admin'] };
   document.querySelectorAll('#sideNav .sn').forEach(b => b.classList.toggle('active', (arg2main[b.dataset.arg] || []).includes(currentScreenName)));
   if (!user) return;
   $('deskAvatar').textContent = (user.full_name || '?')[0].toUpperCase();
@@ -3937,6 +4038,229 @@ $('notesForm').addEventListener('submit', async (e) => {
   }catch(ex){ err.textContent = ex.message; err.classList.add('show'); }
   finally{ btn.disabled = false; btn.textContent = 'Save'; }
 });
+
+/* =========================================================
+   SKILLPATH
+   ========================================================= */
+const sp = { courseId:null, course:null, lesson:null, pace:30, cat:'', cats:null, timer:null, building:false };
+const SP_PACES = [[7,'1 week'], [14,'2 weeks'], [30,'30 days'], [60,'60 days'], [90,'90 days']];
+const spLevelName = (l) => l ? l.charAt(0).toUpperCase() + l.slice(1) : '';
+const spHrs = (h) => `${h} hr${h === 1 ? '' : 's'}`;
+Object.assign(api, {
+  spCategories: () => apiRequest('/skillpath/categories'),
+  spCourses: (q, category, level) => apiRequest(`/skillpath/courses?q=${encodeURIComponent(q || '')}&category=${encodeURIComponent(category || '')}&level=${encodeURIComponent(level || '')}`),
+  spGenerate: (skill, level) => apiRequest('/skillpath/courses/generate', { method:'POST', body:{ skill, level } }),
+  spCourse: (id) => apiRequest(`/skillpath/courses/${id}`),
+  spEnroll: (id, pace_days) => apiRequest(`/skillpath/courses/${id}/enroll`, { method:'POST', body:{ pace_days } }),
+  spMy: () => apiRequest('/skillpath/my'),
+  spLesson: (id) => apiRequest(`/skillpath/lessons/${id}`),
+  spComplete: (id, answers) => apiRequest(`/skillpath/lessons/${id}/complete`, { method:'POST', body:{ answers } }),
+  spAsk: (id, question) => apiRequest(`/skillpath/lessons/${id}/ask`, { method:'POST', body:{ question } }),
+});
+const spLoading = (msg) => `<div class="sp-load"><div class="vs-spin"></div><div>${esc(msg)}</div></div>`;
+
+function spCardHtml(c){
+  return `<div class="row" data-action="spOpenCourse" data-id="${esc(c.id)}">
+    <div class="row-ico lime">${ic('spark', 22)}</div>
+    <div class="row-info"><strong>${esc(c.title)}</strong><span>${esc(spLevelName(c.level))} · ${c.lesson_count} lessons · about ${spHrs(c.duration_hours)}</span></div>
+    ${c.enrolled ? '<span class="badge lime">Enrolled</span>' : `<span class="row-right">${ic('chev', 18)}</span>`}</div>`;
+}
+
+async function loadSkillPath(){
+  $('spError').classList.remove('show');
+  if (!sp.cats){ try{ sp.cats = await api.spCategories(); }catch{ sp.cats = []; } }
+  paintSpCats(); spSearchChanged(true); loadSpMy();
+}
+function paintSpCats(){
+  const cats = sp.cats || [];
+  $('spCats').innerHTML = `<button class="chip ${sp.cat ? '' : 'active'}" data-action="spCat" data-arg="">All</button>` +
+    cats.map(c => `<button class="chip ${sp.cat === c.id ? 'active' : ''}" data-action="spCat" data-arg="${esc(c.id)}">${esc(c.id)}</button>`).join('');
+  const cur = cats.find(c => c.id === sp.cat);
+  const ex = cur ? (cur.examples || []) : cats.flatMap(c => (c.examples || []).slice(0, 1));
+  $('spSuggest').innerHTML = ex.map(x => `<button class="chip" data-action="spSuggest" data-arg="${esc(x)}">${esc(x)}</button>`).join('');
+}
+function spPickCat(id){
+  const c = (sp.cats || []).find(x => x.id === id);
+  if (c && c.coming_soon){ toast('Physical skills need supervised practice. They are coming later.'); return; }
+  sp.cat = id; paintSpCats(); loadSpCatalogue();
+}
+async function loadSpCatalogue(){
+  const q = $('spSearch').value.trim(), box = $('spCatalogue');
+  $('spCatTitle').textContent = q ? `Results for "${q}"` : (sp.cat || 'Courses');
+  try{
+    const list = await api.spCourses(q, sp.cat, q ? '' : '');
+    if ($('spSearch').value.trim() !== q) return;
+    box.innerHTML = list.length ? list.map(spCardHtml).join('')
+      : `<div class="empty"><h3>${q ? 'No course for this yet' : 'No courses yet'}</h3>${q ? 'Tap "Build course" and IMOWE will research it and write one.' : 'Search for a skill above and IMOWE will build the first course.'}</div>`;
+  }catch{ box.innerHTML = '<p class="muted">Could not load courses.</p>'; }
+}
+function spSearchChanged(now){
+  const q = $('spSearch').value.trim();
+  $('spBuildBtn').hidden = q.length < 2; $('spBuildHint').hidden = q.length < 2;
+  clearTimeout(sp.timer);
+  if (now === true) loadSpCatalogue(); else sp.timer = setTimeout(loadSpCatalogue, 350);
+}
+$('spSearch').addEventListener('input', () => spSearchChanged());
+
+async function loadSpMy(){
+  const box = $('spMy'), cont = $('spContinue');
+  try{
+    const list = await api.spMy();
+    const next = list.find(c => c.next_lesson_id);
+    cont.innerHTML = next ? `<button class="sp-cont" data-action="spLesson" data-id="${esc(next.next_lesson_id)}">
+        <div class="row-ico lime">${ic('play', 22)}</div>
+        <div style="flex:1; min-width:0;"><span>Continue learning · ${esc(next.title)}</span><strong>${esc(next.next_lesson_title || 'Next lesson')}</strong></div>
+        <span class="row-right">${ic('chev', 18)}</span></button>` : '';
+    box.innerHTML = list.length ? list.map(c => `<div class="row" data-action="spOpenCourse" data-id="${esc(c.id)}">
+        <div class="row-ico dark">${ic('spark', 22)}</div>
+        <div class="row-info"><strong>${esc(c.title)}</strong><span>${c.progress.done} of ${c.progress.total} lessons</span><div class="bar"><i style="width:${c.progress.percent}%"></i></div></div>
+        <span class="row-right">${c.progress.percent}%</span></div>`).join('')
+      : '<p class="muted">Nothing yet. Open a course and enrol to begin.</p>';
+  }catch{ box.innerHTML = '<p class="muted">Could not load your learning.</p>'; cont.innerHTML = ''; }
+}
+
+async function spBuild(){
+  if (sp.building) return;
+  const skill = $('spSearch').value.trim(), err = $('spError'); err.classList.remove('show');
+  if (skill.length < 2){ toast('Type a skill first.'); return; }
+  sp.building = true;
+  const btn = $('spBuildBtn'); btn.disabled = true; btn.textContent = 'Researching…';
+  $('spCatalogue').innerHTML = spLoading(`Researching "${skill}" and writing your course. This can take up to a minute.`);
+  try{
+    const r = await api.spGenerate(skill, $('spLevel').value);
+    toast(r.reused ? 'This course already exists. Opening it.' : 'Your course is ready.');
+    sp.course = r.course; sp.courseId = r.course.id;
+    go('skillcourse', { noload:true }); renderSpCourse(r.course);
+  }catch(ex){
+    err.textContent = ex.message; err.classList.add('show'); loadSpCatalogue();
+  }finally{ sp.building = false; btn.disabled = false; btn.textContent = 'Build course'; }
+}
+
+async function openSpCourse(id){
+  sp.courseId = id;
+  go('skillcourse', { noload:true });
+  $('spcTitle').textContent = 'Course'; $('spCourseBody').innerHTML = spLoading('Loading…');
+  try{ sp.course = await api.spCourse(id); renderSpCourse(sp.course); }
+  catch(ex){ $('spCourseBody').innerHTML = `<p class="muted">Could not load this course. ${esc(ex.message || '')}</p>`; }
+}
+function paintSpPace(){
+  document.querySelectorAll('#spPaces .chip').forEach(c => c.classList.toggle('active', parseInt(c.dataset.arg, 10) === sp.pace));
+}
+function renderSpCourse(c){
+  sp.course = c; sp.courseId = c.id;
+  $('spcTitle').textContent = c.title;
+  const enr = c.enrollment;
+  if (enr) sp.pace = enr.pace_days;
+  const pr = c.progress, done = pr.total && pr.done === pr.total;
+  const target = enr ? new Date(enr.target_date).toLocaleDateString([], { day:'numeric', month:'short', year:'numeric' }) : '';
+  const nextTitle = (() => { for (const m of c.modules) for (const l of m.lessons) if (l.id === c.next_lesson_id) return l.title; return ''; })();
+  const sources = (c.sources || []).filter(x => /^https:\/\//.test(x.url));
+  $('spCourseBody').innerHTML = `
+    <p style="font-size:15px; line-height:1.55;">${esc(c.summary)}</p>
+    <div class="sp-meta"><span class="badge soft">${esc(spLevelName(c.level))}</span><span class="badge soft">${c.lesson_count} lessons</span><span class="badge soft">About ${spHrs(c.duration_hours)}</span><span class="badge soft">${esc(c.category)}</span></div>
+    ${enr ? `<div class="hero-stat" style="margin-top:14px;"><div><span>Your progress</span><strong>${pr.percent}%</strong><p>${pr.done} of ${pr.total} lessons · aim to finish by ${esc(target)}</p></div><div class="ring" style="--p:${pr.percent}"><span>${pr.percent}%</span></div></div>
+      ${c.next_lesson_id ? `<button class="sp-cont" data-action="spLesson" data-id="${esc(c.next_lesson_id)}"><div class="row-ico lime">${ic('play', 22)}</div><div style="flex:1; min-width:0;"><span>${pr.done ? 'Continue' : 'Start'} learning</span><strong>${esc(nextTitle)}</strong></div><span class="row-right">${ic('chev', 18)}</span></button>`
+        : (done ? `<div class="card"><strong>You finished every lesson. Well done!</strong><p class="muted" style="margin-top:4px;">Certificates and project assessment are coming soon.</p></div>` : '')}` : ''}
+    <div class="card"><div class="card-head"><h3>${enr ? 'Your pace' : 'Choose your pace'}</h3></div>
+      <p class="muted" style="margin-bottom:10px;">A target to keep you going. It never skips the practice.</p>
+      <div class="chips" id="spPaces" style="flex-wrap:wrap;">${SP_PACES.map(([d, l]) => `<button class="chip" data-action="spPace" data-arg="${d}">${l}</button>`).join('')}</div>
+      <button class="btn btn-lime btn-block" data-action="spEnroll" style="margin-top:6px;">${enr ? 'Update pace' : 'Enrol for free'}</button></div>
+    ${c.outcomes.length ? `<div class="card"><div class="card-head"><h3>You will be able to</h3></div><ul class="sp-list">${c.outcomes.map(o => `<li>${esc(o)}</li>`).join('')}</ul></div>` : ''}
+    ${c.prerequisites.length ? `<div class="card"><div class="card-head"><h3>Before you start</h3></div><ul class="sp-list">${c.prerequisites.map(o => `<li>${esc(o)}</li>`).join('')}</ul></div>` : ''}
+    <div class="card"><div class="card-head"><h3>Curriculum</h3></div>
+      ${c.modules.map((m, mi) => `<details class="chap" ${mi === 0 ? 'open' : ''}><summary><span class="n">${mi + 1}</span><span class="t">${esc(m.title)}</span>${ic('chev', 16)}</summary>
+        <div class="cb">${m.summary ? `<p class="muted" style="margin-bottom:6px;">${esc(m.summary)}</p>` : ''}
+        ${m.lessons.map(l => `<div class="sp-lrow ${l.done ? 'done' : ''}" data-action="spLesson" data-id="${esc(l.id)}"><span class="ck">${ic('check', 14)}</span><div class="lt">${esc(l.title)}<small>${esc(l.objective)}</small></div></div>`).join('')}</div></details>`).join('')}</div>
+    <div class="card"><div class="card-head"><h3>Sources</h3></div>
+      ${sources.length ? `<ul class="sp-list sp-src">${sources.map(x => `<li><a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.title)}</a></li>`).join('')}</ul>`
+        : '<p class="muted">No web sources were found for this course. It was written from the AI\'s general knowledge, so check important facts yourself.</p>'}
+      <p class="sp-note">Sources were found by AI search. They show where to look, not proof that everything is right.</p></div>`;
+  paintSpPace();
+}
+async function spEnroll(btn){
+  if (!sp.courseId) return;
+  const label = btn.textContent; btn.disabled = true; btn.textContent = 'Saving…';
+  try{ const c = await api.spEnroll(sp.courseId, sp.pace); renderSpCourse(c); toast(label.startsWith('Update') ? 'Pace updated.' : 'You are enrolled. Let\'s learn!'); }
+  catch(ex){ btn.disabled = false; btn.textContent = label; toast(ex.message); }
+}
+
+/* lesson */
+async function openSpLesson(id){
+  go('skilllesson', { noload:true });
+  $('spLTitle').textContent = 'Lesson';
+  $('spLessonBody').innerHTML = spLoading('Opening your lesson. If you are the first to open it, writing it can take around 30 seconds.');
+  try{ renderSpLesson(await api.spLesson(id)); }
+  catch(ex){
+    $('spLessonBody').innerHTML = `<div class="empty"><h3>Couldn't open this lesson</h3>${esc(ex.message || '')}</div><button class="btn btn-ghost btn-block" data-action="spBackCourse" style="margin-top:12px;">Back to course</button>`;
+  }
+}
+function renderSpLesson(l){
+  sp.lesson = l; sp.courseId = l.course_id;
+  $('spLTitle').textContent = l.title;
+  const pr = l.practice || {}, rubric = pr.rubric || [];
+  $('spLessonBody').innerHTML = `
+    <p class="muted" style="margin:-6px 0 12px;">${esc(l.course_title)} · ${esc(l.module_title)} · Lesson ${l.position.number} of ${l.position.total}${l.done ? ' · Completed' : ''}</p>
+    <p style="font-size:14.5px; line-height:1.55; margin-bottom:14px;"><b>Goal:</b> ${esc(l.objective)}</p>
+    <button class="btn btn-lime btn-block" data-action="spWatch">${ic('play', 18)} Watch the lesson</button>
+    <div class="card"><div class="card-head"><h3>Key points</h3></div>
+      ${l.scenes.map(s => `<div style="margin-bottom:12px;"><strong style="font-size:14.5px;">${esc(s.heading)}</strong><ul class="keypoints">${s.bullets.map(b => `<li>${esc(b)}</li>`).join('')}</ul></div>`).join('')}
+      ${l.takeaway ? `<p style="margin-top:6px; font-weight:600;">${esc(l.takeaway)}</p>` : ''}</div>
+    ${pr.task ? `<div class="card"><div class="card-head"><h3>Practice</h3></div><p class="sp-task">${esc(pr.task)}</p>
+      ${rubric.length ? `<p class="muted" style="margin:12px 0 6px;">Good work will show:</p><ul class="sp-list">${rubric.map(r => `<li>${esc(r)}</li>`).join('')}</ul>` : ''}
+      <p class="sp-note">Uploading practice work for AI feedback is coming in a later update. For now, do the task and compare it to the list above.</p></div>` : ''}
+    <div class="card"><div class="card-head"><h3>Ask your instructor</h3></div>
+      <div class="sp-ask"><input id="spAskInput" type="text" maxlength="800" placeholder="Ask anything about this lesson" autocomplete="off"><button class="btn btn-lime btn-sm" data-action="spAsk">Ask</button></div>
+      <div class="sp-ans" id="spAnswers"></div></div>
+    <div class="card" id="spCheckCard"><div class="card-head"><h3>Check your understanding</h3></div>
+      ${l.check.length ? l.check.map((q, qi) => `<div class="quiz-q"><h4>${qi + 1}. ${esc(q.question)}</h4>
+        ${q.options.map((o, oi) => `<label class="quiz-opt"><input type="radio" name="spq_${qi}" value="${oi}"><span>${esc(o)}</span></label>`).join('')}</div>`).join('') : '<p class="muted">No questions for this lesson.</p>'}
+      <button class="btn btn-lime btn-block" data-action="spComplete">${l.done ? 'Check answers again' : 'Finish lesson'}</button></div>
+    <div id="spNavRow" style="display:flex; gap:10px; margin-top:14px;">
+      ${l.prev_id ? `<button class="btn btn-ghost" style="flex:1;" data-action="spLesson" data-id="${esc(l.prev_id)}">Previous</button>` : ''}
+      ${l.next_id ? `<button class="btn btn-ghost" style="flex:1;" data-action="spLesson" data-id="${esc(l.next_id)}">Next lesson</button>` : ''}</div>`;
+  $('spAskInput').addEventListener('keydown', (e) => { if (e.key === 'Enter'){ e.preventDefault(); spAsk($('spAskInput').nextElementSibling); } });
+}
+function spWatch(){
+  const l = sp.lesson; if (!l || !l.scenes.length) return;
+  stopVideo();
+  vl.last = null; vl.lesson = { title:l.title, scenes:l.scenes }; vl.urls = {}; vl.idx = 0;
+  $('videoTitle').textContent = l.title;
+  $('vsLoad').hidden = true; $('vsPlayer').hidden = false;
+  setTab('video', 'summary'); go('video', { noload:true });
+  vlBuildPanels(); vlRender(false); vlPaintPlay(); vlSpeedPaint(); vlPrefetch(0);
+}
+async function spAsk(btn){
+  const l = sp.lesson, input = $('spAskInput'), q = input.value.trim();
+  if (!l || q.length < 2) return;
+  btn.disabled = true; input.disabled = true;
+  const box = $('spAnswers');
+  const qEl = document.createElement('div'); qEl.className = 'muted'; qEl.style.marginBottom = '4px'; qEl.textContent = `You: ${q}`;
+  const aEl = document.createElement('div'); aEl.className = 'bubble'; aEl.textContent = 'Thinking…';
+  box.prepend(aEl); box.prepend(qEl); input.value = '';
+  try{ const r = await api.spAsk(l.id, q); aEl.textContent = r.answer; }
+  catch(ex){ aEl.textContent = `Sorry, something went wrong: ${ex.message}`; }
+  finally{ btn.disabled = false; input.disabled = false; }
+}
+async function spComplete(btn){
+  const l = sp.lesson; if (!l) return;
+  const answers = l.check.map((_, i) => { const c = document.querySelector(`input[name="spq_${i}"]:checked`); return c ? parseInt(c.value, 10) : -1; });
+  if (l.check.length && answers.every(a => a < 0)){ toast('Pick an answer for at least one question first.'); return; }
+  const label = btn.textContent; btn.disabled = true; btn.textContent = 'Checking…';
+  try{
+    const r = await api.spComplete(l.id, answers);
+    l.done = true;
+    const card = $('spCheckCard');
+    card.innerHTML = `<div class="card-head"><h3>Your result</h3></div>
+      ${r.total ? `<div class="score-banner" style="margin-bottom:12px;"><strong>${r.score} / ${r.total}</strong><span>${r.score === r.total ? 'Perfect. Lesson complete!' : 'Lesson complete. Review the ones you missed.'}</span></div>` : '<p>Lesson complete!</p>'}
+      ${r.review.map((x, i) => `<div class="quiz-q"><h4>${i + 1}. ${esc(x.question)}</h4>
+        ${x.options.map((o, oi) => { const cls = oi === x.correct_index ? 'correct' : (oi === x.selected_index ? 'incorrect' : '');
+          return `<div class="quiz-opt ${cls}"><span>${oi === x.correct_index ? '✓' : (oi === x.selected_index ? '✕' : '')}</span><span>${esc(o)}</span></div>`; }).join('')}
+        ${x.why ? `<p class="muted" style="margin-top:8px;">${esc(x.why)}</p>` : ''}</div>`).join('')}
+      <p class="muted">Course progress: ${r.progress.done} of ${r.progress.total} lessons (${r.progress.percent}%).</p>
+      ${r.next_lesson_id ? `<button class="btn btn-lime btn-block" style="margin-top:12px;" data-action="spLesson" data-id="${esc(r.next_lesson_id)}">Next lesson</button>` : `<button class="btn btn-lime btn-block" style="margin-top:12px;" data-action="spBackCourse">Back to course</button>`}`;
+    card.scrollIntoView({ behavior:'smooth', block:'start' });
+  }catch(ex){ btn.disabled = false; btn.textContent = label; toast(ex.message); }
+}
 
 /* =========================================================
    INIT
