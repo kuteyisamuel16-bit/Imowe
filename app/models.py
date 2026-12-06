@@ -471,3 +471,69 @@ class ExpiryNotice(Base):
     user_id = Column(String(36), primary_key=True)
     expires_at = Column(DateTime, primary_key=True)
     sent_at = Column(DateTime, default=datetime.utcnow)
+
+
+# ---------------------------------------------------------------------------
+# SkillPath. New tables only (plain-string ids, no foreign keys), so create_all
+# builds them on startup and deleting a user or course is never blocked.
+# ---------------------------------------------------------------------------
+
+class SkillCourse(Base):
+    """A shared SkillPath course. One course per (skill, level), reused by every learner."""
+    __tablename__ = "sp_courses"
+
+    id = Column(UUID(as_uuid=False), primary_key=True, default=gen_uuid)
+    key = Column(String(220), unique=True, nullable=False, index=True)  # normalised "skill|level"
+    skill = Column(String(120), nullable=False)
+    category = Column(String(40), nullable=False, default="Technology")
+    level = Column(String(20), nullable=False, default="beginner")
+    title = Column(String(200), nullable=False)
+    summary = Column(Text, nullable=True)
+    outcomes = Column(Text, nullable=True)        # JSON list[str]
+    prerequisites = Column(Text, nullable=True)   # JSON list[str]
+    modules = Column(Text, nullable=True)         # JSON list[{title, summary}]
+    sources = Column(Text, nullable=True)         # JSON list[{title, url}]
+    researched = Column(Boolean, nullable=False, default=False)  # True if web sources were found
+    duration_hours = Column(Integer, nullable=False, default=8)
+    version = Column(Integer, nullable=False, default=1)
+    created_by = Column(String(36), nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+
+class SkillLesson(Base):
+    __tablename__ = "sp_lessons"
+    __table_args__ = (UniqueConstraint("course_id", "module_index", "lesson_index", name="uq_sp_lesson_pos"),)
+
+    id = Column(UUID(as_uuid=False), primary_key=True, default=gen_uuid)
+    course_id = Column(String(36), nullable=False, index=True)
+    module_index = Column(Integer, nullable=False)
+    lesson_index = Column(Integer, nullable=False)
+    title = Column(String(200), nullable=False)
+    objective = Column(Text, nullable=True)
+    content = Column(Text, nullable=True)         # JSON {scenes, practice, check, takeaway}; null until first opened
+    generated_at = Column(DateTime, nullable=True)
+
+
+class SkillEnrollment(Base):
+    __tablename__ = "sp_enrollments"
+    __table_args__ = (UniqueConstraint("user_id", "course_id", name="uq_sp_enroll"),)
+
+    id = Column(UUID(as_uuid=False), primary_key=True, default=gen_uuid)
+    user_id = Column(String(36), nullable=False, index=True)
+    course_id = Column(String(36), nullable=False, index=True)
+    pace_days = Column(Integer, nullable=False, default=30)
+    started_at = Column(DateTime, default=datetime.utcnow)
+    last_lesson_id = Column(String(36), nullable=True)
+
+
+class SkillProgress(Base):
+    __tablename__ = "sp_progress"
+    __table_args__ = (UniqueConstraint("user_id", "lesson_id", name="uq_sp_progress"),)
+
+    id = Column(UUID(as_uuid=False), primary_key=True, default=gen_uuid)
+    user_id = Column(String(36), nullable=False, index=True)
+    course_id = Column(String(36), nullable=False, index=True)
+    lesson_id = Column(String(36), nullable=False)
+    check_score = Column(Integer, nullable=True)   # correct answers on the knowledge check
+    check_total = Column(Integer, nullable=True)
+    completed_at = Column(DateTime, default=datetime.utcnow)

@@ -41,6 +41,7 @@ COST = {
     "tutor": 60, "video": 300, "narration": 30, "narration_material": 120,
     "summary": 120, "flashcards": 120, "quiz": 120, "chapters": 120,
     "meeting": 0, "meeting_ping": 20,
+    "skill_course": 300, "skill_lesson": 120, "skill_ask": 60,
 }
 
 
