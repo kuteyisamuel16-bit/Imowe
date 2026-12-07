@@ -1,11 +1,12 @@
 import logging
 
-from fastapi import APIRouter, Depends, HTTPException
-from fastapi.responses import StreamingResponse
+import httpx
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi.responses import Response
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
-import edge_tts
 
+from app.config import settings
 from app.database import get_db
 from app.deps import get_current_user
 from app import models, ai
@@ -15,13 +16,23 @@ logger = logging.getLogger("imowe.narration")
 
 router = APIRouter(prefix="/narration", tags=["narration"])
 
-DEFAULT_VOICE = "en-US-AriaNeural"
+XAI_TTS_URL = "https://api.x.ai/v1/tts"
+XAI_STT_URL = "https://api.x.ai/v1/stt"
+
+DEFAULT_VOICE = "ara"
+# Grok voices. Every voice can speak every supported language (language is auto-detected).
 ALLOWED_VOICES = {
-    "en-US-AriaNeural", "en-US-GuyNeural", "en-US-JennyNeural",
-    "en-NG-EzinneNeural", "en-NG-AbeoNeural",
-    "en-GB-SoniaNeural", "en-GB-RyanNeural", "fr-FR-DeniseNeural",
+    "ara", "eve", "leo", "rex", "sal",
+    "luna", "cosmo", "lumen", "ursa", "celeste", "naksh", "rigel",
+}
+# Old Edge-TTS ids that an older cached frontend may still send.
+LEGACY_VOICES = {
+    "en-US-AriaNeural": "ara", "en-US-GuyNeural": "rex", "en-US-JennyNeural": "eve",
+    "en-NG-EzinneNeural": "luna", "en-NG-AbeoNeural": "sal",
+    "en-GB-SoniaNeural": "eve", "en-GB-RyanNeural": "leo", "fr-FR-DeniseNeural": "ara",
 }
 MAX_CHARS = 4000
+MAX_AUDIO_BYTES = 25 * 1024 * 1024
 
 
 class NarrationIn(BaseModel):
@@ -29,22 +40,33 @@ class NarrationIn(BaseModel):
     voice: str | None = None
 
 
-async def _speak(text: str, voice: str = DEFAULT_VOICE):
-    async def audio_stream():
-        try:
-            communicate = edge_tts.Communicate(text[:MAX_CHARS], voice)
-            async for chunk in communicate.stream():
-                if chunk.get("type") == "audio":
-                    yield chunk["data"]
-        except Exception:
-            logger.exception("Edge TTS generation failed")
-            return
+def _require_key():
+    if not settings.XAI_API_KEY:
+        raise HTTPException(status_code=503, detail="Voice isn't configured yet - XAI_API_KEY is missing.")
 
-    return StreamingResponse(
-        audio_stream(),
-        media_type="audio/mpeg",
-        headers={"Cache-Control": "no-cache"},
-    )
+
+async def _speak(text: str, voice: str = DEFAULT_VOICE) -> Response:
+    _require_key()
+    body = {
+        "text": text[:MAX_CHARS],
+        "voice_id": voice,
+        "language": "auto",
+        "text_normalization": True,
+        "output_format": {"codec": "mp3", "sample_rate": 24000, "bit_rate": 128000},
+    }
+    try:
+        async with httpx.AsyncClient(timeout=60) as c:
+            r = await c.post(XAI_TTS_URL, json=body,
+                             headers={"Authorization": f"Bearer {settings.XAI_API_KEY}"})
+    except httpx.HTTPError:
+        logger.exception("Grok TTS request failed")
+        raise HTTPException(status_code=502, detail="Voice service could not be reached.")
+    if r.status_code == 429:
+        raise HTTPException(status_code=429, detail="Voice is busy right now. Please try again shortly.")
+    if r.status_code >= 400:
+        logger.warning("Grok TTS error %s: %s", r.status_code, r.text[:300])
+        raise HTTPException(status_code=502, detail="Voice generation failed.")
+    return Response(content=r.content, media_type="audio/mpeg", headers={"Cache-Control": "no-cache"})
 
 
 @router.post("/speak", dependencies=[Depends(narration_limit)])
@@ -53,15 +75,48 @@ async def speak(
     current_user: models.User = Depends(get_current_user),
 ):
     """
-    Free text-to-speech via edge-tts (no API key, no billing required).
-    Reads exactly what's given - no summarization. Streams MP3 audio
-    directly, no files saved anywhere.
+    Text-to-speech via Grok (xAI). Reads exactly what's given - no summarization.
+    Returns MP3 audio; nothing is stored.
     """
     text = (payload.text or "").strip()
     if not text:
         raise HTTPException(status_code=400, detail="text is required")
-    voice = payload.voice if payload.voice in ALLOWED_VOICES else DEFAULT_VOICE
+    voice = (payload.voice or "").strip()
+    voice = LEGACY_VOICES.get(voice, voice).lower()
+    if voice not in ALLOWED_VOICES:
+        voice = DEFAULT_VOICE
     return await _speak(text, voice)
+
+
+@router.post("/transcribe", dependencies=[Depends(narration_limit)])
+async def transcribe(
+    file: UploadFile = File(...),
+    current_user: models.User = Depends(get_current_user),
+):
+    """Speech-to-text via Grok (xAI). Used by voice messages. Audio is not stored."""
+    _require_key()
+    data = await file.read()
+    if not data:
+        raise HTTPException(status_code=400, detail="No audio received.")
+    if len(data) > MAX_AUDIO_BYTES:
+        raise HTTPException(status_code=413, detail="That recording is too long. Keep it under a few minutes.")
+    try:
+        async with httpx.AsyncClient(timeout=90) as c:
+            r = await c.post(
+                XAI_STT_URL,
+                headers={"Authorization": f"Bearer {settings.XAI_API_KEY}"},
+                data={"model": "grok-voice-transcribe-2.0", "format": "false"},
+                files={"file": (file.filename or "voice.webm", data, file.content_type or "audio/webm")},
+            )
+    except httpx.HTTPError:
+        logger.exception("Grok STT request failed")
+        raise HTTPException(status_code=502, detail="Transcription service could not be reached.")
+    if r.status_code == 429:
+        raise HTTPException(status_code=429, detail="Transcription is busy right now. Please try again shortly.")
+    if r.status_code >= 400:
+        logger.warning("Grok STT error %s: %s", r.status_code, r.text[:300])
+        raise HTTPException(status_code=502, detail="Could not transcribe that recording.")
+    return {"text": (r.json().get("text") or "").strip()}
 
 
 @router.get("/material/{material_id}", dependencies=[Depends(narration_summary_limit)])
@@ -90,4 +145,4 @@ async def speak_material_summary(
     if not script:
         raise HTTPException(status_code=502, detail="Could not generate a summary for narration.")
 
-    return await _speak(script)
+    return await _speak(script, DEFAULT_VOICE)
