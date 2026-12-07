@@ -537,3 +537,48 @@ class SkillProgress(Base):
     check_score = Column(Integer, nullable=True)   # correct answers on the knowledge check
     check_total = Column(Integer, nullable=True)
     completed_at = Column(DateTime, default=datetime.utcnow)
+
+
+# ---------------------------------------------------------------------------
+# SkillProof. New tables only (plain-string ids, no foreign keys).
+# ---------------------------------------------------------------------------
+
+class ProofAssessment(Base):
+    """One individual skill assessment attempt (a retake is a new row)."""
+    __tablename__ = "sp_assessments"
+
+    id = Column(UUID(as_uuid=False), primary_key=True, default=gen_uuid)
+    user_id = Column(String(36), nullable=False, index=True)
+    skill = Column(String(120), nullable=False)
+    level = Column(String(20), nullable=False, default="beginner")
+    course_id = Column(String(36), nullable=True)          # optional SkillPath course it follows
+    cert_claim = Column(String(200), nullable=True)        # certificate the person says they hold (not verified)
+    status = Column(String(20), nullable=False, default="in_progress")  # in_progress | evaluated
+    rubric_version = Column(String(20), nullable=False, default="1.0")
+    plan = Column(Text, nullable=True)                     # JSON: competencies + items (with answer keys)
+    answers = Column(Text, nullable=True)                  # JSON of what the person submitted
+    report = Column(Text, nullable=True)                   # JSON report
+    overall = Column(Integer, nullable=True)               # 0-100
+    outcome = Column(String(20), nullable=True)            # meets | developing | not_yet | review
+    appeal_note = Column(Text, nullable=True)
+    appealed_at = Column(DateTime, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    submitted_at = Column(DateTime, nullable=True)
+
+
+class ProofCredential(Base):
+    """An IMOWE competency certificate. Separate from any original qualification."""
+    __tablename__ = "sp_credentials"
+
+    id = Column(UUID(as_uuid=False), primary_key=True, default=gen_uuid)
+    code = Column(String(24), unique=True, nullable=False, index=True)   # public credential ID
+    assessment_id = Column(String(36), unique=True, nullable=False)
+    user_id = Column(String(36), nullable=False, index=True)
+    holder_name = Column(String(150), nullable=False)
+    skill = Column(String(120), nullable=False)
+    level = Column(String(20), nullable=False)
+    rubric_version = Column(String(20), nullable=False)
+    competencies = Column(Text, nullable=True)             # JSON list[str] demonstrated
+    status = Column(String(12), nullable=False, default="active")  # active | revoked
+    issued_at = Column(DateTime, default=datetime.utcnow)
+    revoked_at = Column(DateTime, nullable=True)
