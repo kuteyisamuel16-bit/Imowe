@@ -1,11 +1,11 @@
 """
 app/extract.py - turns an uploaded file into plain text for Course Memory.
 
-  PDF            pypdf (already installed); scanned PDFs fall back to Gemini reading the pages
+  PDF            pypdf (already installed); scanned PDFs fall back to Grok reading the pages
   Word  .docx    read straight from the file (standard library only)
   PowerPoint .pptx  slide text + speaker notes (standard library only)
   Text  .txt .md .csv
-  Images .png .jpg .jpeg .webp   Gemini reads the text (printed or handwritten) from the picture
+  Images .png .jpg .jpeg .webp   Grok reads the text (printed or handwritten) from the picture
 
 extract_text() never raises: on any problem it returns "" and the material is simply
 saved without text.
@@ -36,7 +36,7 @@ LEGACY = {".doc": "Word .doc", ".ppt": "PowerPoint .ppt"}
 SUPPORTED_LABEL = "PDF, Word (.docx), PowerPoint (.pptx), text (.txt, .md, .csv), or an image (.png, .jpg, .webp)"
 
 MAX_ZIP_MEMBER_BYTES = 30 * 1024 * 1024   # refuse to inflate anything bigger (zip-bomb guard)
-MAX_AI_READ_BYTES = 18 * 1024 * 1024      # Gemini accepts about 20 MB inline
+MAX_AI_READ_BYTES = 18 * 1024 * 1024      # Grok accepts about 20 MB inline
 
 
 def unsupported_message(ext: str) -> str:
@@ -113,7 +113,7 @@ def _pdf_text(path: str) -> tuple[str, int]:
 
 
 def _read_with_ai(path: str, mime: str) -> str:
-    """Gemini reads the text out of a scanned PDF or an image (handwriting included)."""
+    """Grok reads the text out of a scanned PDF or an image (handwriting included)."""
     if os.path.getsize(path) > MAX_AI_READ_BYTES:
         logger.warning("File too large for AI text reading: %s", path)
         return ""
@@ -127,7 +127,7 @@ def extract_text(path: str, ext: str) -> str:
     try:
         if kind == "pdf":
             text, pages = _pdf_text(path)
-            # almost no text for the number of pages = a scan; let Gemini read the pages
+            # almost no text for the number of pages = a scan; let Grok read the pages
             if len(text.strip()) < 40 * max(pages, 1):
                 ocr = _read_with_ai(path, "application/pdf")
                 if len(ocr) > len(text.strip()):

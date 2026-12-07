@@ -14,5 +14,7 @@ class Settings(BaseSettings):
     def cors_origins_list(self) -> list[str]:
         return [origin.strip() for origin in self.CORS_ORIGINS.split(",") if origin.strip()]
 
-    GEMINI_API_KEY: str = ""  # AI Tutor is disabled until this is set
+    XAI_API_KEY: str = ""  # Grok key; AI features are disabled until this is set
+    GROK_MODEL: str = "grok-4-fast-non-reasoning"  # set to the model name from your xAI console
+    GEMINI_API_KEY: str = ""  # optional: retrieval embeddings only
 settings = Settings()

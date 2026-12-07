@@ -1,19 +1,141 @@
 """
-Shared Gemini client and helpers, used by ai_tutor, materials (topic
-extraction), narration (audio summaries), and quiz (question generation).
+Shared Grok (xAI) client and helpers, used by ai_tutor, materials (topic
+extraction), narration (audio summaries), quiz, study tools and SkillPath.
+
+xAI's API is OpenAI-compatible, so this talks to it with plain httpx.
+Embeddings (RAG) are not offered by xAI, so those stay on Gemini, optionally:
+set GEMINI_API_KEY only if you want AI Tutor retrieval over long materials.
 """
+import base64
 import json
-from google import genai
-from google.genai import types
+import logging
+
+import httpx
 
 from app.config import settings
 
-client = genai.Client(
-    api_key=settings.GEMINI_API_KEY,
-    http_options=types.HttpOptions(timeout=20000),  # 20s, in ms - fail fast instead of hanging
-) if settings.GEMINI_API_KEY else None
+logger = logging.getLogger("imowe.ai")
 
-GEMINI_MODEL = "gemini-3.6-flash"
+XAI_BASE = "https://api.x.ai/v1"
+GROK_MODEL = settings.GROK_MODEL
+MAX_PDF_PAGES_FOR_VISION = 20
+
+
+class GrokError(Exception):
+    def __init__(self, message: str, status_code: int | None = None):
+        super().__init__(message)
+        self.status_code = status_code
+
+
+def _messages(content, system):
+    """content: a prompt string, or a list of {"role": "user"|"assistant", "content": ...}."""
+    msgs = [{"role": "system", "content": system}] if system else []
+    if isinstance(content, str):
+        msgs.append({"role": "user", "content": content})
+    else:
+        msgs.extend(content)
+    return msgs
+
+
+class GrokClient:
+    def __init__(self, api_key: str, model: str):
+        self.model = model
+        self._headers = {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}
+
+    def _body(self, content, system, max_tokens, stream=False, search=False):
+        body = {"model": self.model, "messages": _messages(content, system), "max_tokens": max_tokens}
+        if stream:
+            body["stream"] = True
+        if search:
+            body["search_parameters"] = {"mode": "auto", "return_citations": True, "max_search_results": 10}
+        return body
+
+    @staticmethod
+    def _check(r: httpx.Response):
+        if r.status_code >= 400:
+            raise GrokError(f"xAI API error {r.status_code}: {r.text[:300]}", r.status_code)
+
+    # ---- sync (used from threadpool code)
+    def chat_cited(self, content, *, system=None, max_tokens=1024, timeout=20, search=False):
+        """Returns (text, citations[list of url strings])."""
+        r = httpx.post(f"{XAI_BASE}/chat/completions", headers=self._headers, timeout=timeout,
+                       json=self._body(content, system, max_tokens, search=search))
+        if search and r.status_code in (400, 404, 422):  # live search not available for this model/key
+            logger.warning("xAI live search rejected (%s); retrying without it", r.status_code)
+            r = httpx.post(f"{XAI_BASE}/chat/completions", headers=self._headers, timeout=timeout,
+                           json=self._body(content, system, max_tokens))
+        self._check(r)
+        data = r.json()
+        text = (data["choices"][0]["message"].get("content") or "").strip()
+        return text, [c for c in (data.get("citations") or []) if isinstance(c, str)]
+
+    def chat(self, content, *, system=None, max_tokens=1024, timeout=20) -> str:
+        return self.chat_cited(content, system=system, max_tokens=max_tokens, timeout=timeout)[0]
+
+    def vision(self, data: bytes, mime: str, prompt: str, *, max_tokens=4000, timeout=60) -> str:
+        """Read text from an image, or from a scanned PDF (pages are rendered to images)."""
+        images = []
+        if mime == "application/pdf":
+            try:
+                import fitz  # pymupdf
+            except ImportError:
+                logger.warning("pymupdf not installed; cannot read scanned PDFs")
+                return ""
+            doc = fitz.open(stream=data, filetype="pdf")
+            for page in list(doc)[:MAX_PDF_PAGES_FOR_VISION]:
+                png = page.get_pixmap(matrix=fitz.Matrix(1.6, 1.6)).tobytes("png")
+                images.append(("image/png", png))
+        else:
+            images.append((mime, data))
+        parts = [{"type": "image_url", "image_url": {
+            "url": f"data:{m};base64,{base64.b64encode(b).decode()}", "detail": "high"}} for m, b in images]
+        parts.append({"type": "text", "text": prompt})
+        return self.chat([{"role": "user", "content": parts}], max_tokens=max_tokens, timeout=timeout)
+
+    # ---- async (used by the AI Tutor)
+    async def achat(self, content, *, system=None, max_tokens=900, timeout=20) -> str:
+        async with httpx.AsyncClient(timeout=timeout) as c:
+            r = await c.post(f"{XAI_BASE}/chat/completions", headers=self._headers,
+                             json=self._body(content, system, max_tokens))
+        self._check(r)
+        return (r.json()["choices"][0]["message"].get("content") or "").strip()
+
+    async def astream(self, content, *, system=None, max_tokens=900, timeout=30):
+        """Async generator of text deltas."""
+        async with httpx.AsyncClient(timeout=httpx.Timeout(timeout, connect=10)) as c:
+            async with c.stream("POST", f"{XAI_BASE}/chat/completions", headers=self._headers,
+                                json=self._body(content, system, max_tokens, stream=True)) as r:
+                if r.status_code >= 400:
+                    body = (await r.aread()).decode("utf-8", "ignore")[:300]
+                    raise GrokError(f"xAI API error {r.status_code}: {body}", r.status_code)
+                async for line in r.aiter_lines():
+                    if not line.startswith("data:"):
+                        continue
+                    payload = line[5:].strip()
+                    if payload == "[DONE]":
+                        break
+                    try:
+                        delta = json.loads(payload)["choices"][0]["delta"].get("content")
+                    except Exception:
+                        continue
+                    if delta:
+                        yield delta
+
+
+client = GrokClient(settings.XAI_API_KEY, GROK_MODEL) if settings.XAI_API_KEY else None
+
+# Optional: Gemini embeddings for retrieval (xAI has no embeddings endpoint).
+embed_client = None
+if settings.GEMINI_API_KEY:
+    try:
+        from google import genai
+        from google.genai import types as _gtypes
+        embed_client = genai.Client(
+            api_key=settings.GEMINI_API_KEY,
+            http_options=_gtypes.HttpOptions(timeout=20000),
+        )
+    except Exception:
+        logger.warning("GEMINI_API_KEY set but google-genai is not installed; retrieval disabled")
 
 
 def is_configured() -> bool:
@@ -22,7 +144,7 @@ def is_configured() -> bool:
 
 def extract_topics(text: str) -> list[str]:
     """
-    Given raw material text, ask Gemini for a short list of key topics.
+    Given raw material text, ask the model for a short list of key topics.
     Returns a plain list of strings; empty list if AI isn't configured
     or the model's response can't be parsed.
     """
@@ -36,8 +158,8 @@ def extract_topics(text: str) -> list[str]:
         f"MATERIAL:\n{text[:12000]}"
     )
     try:
-        response = client.models.generate_content(model=GEMINI_MODEL, contents=prompt)
-        raw = response.text.strip()
+        response = client.chat(prompt, max_tokens=1500)
+        raw = response.strip()
         if raw.startswith("```"):
             raw = raw.strip("`").replace("json", "", 1).strip()
         topics = json.loads(raw)
@@ -70,15 +192,15 @@ def generate_narration_script(text: str, title: str) -> str:
         f"MATERIAL:\n{text[:12000]}"
     )
     try:
-        response = client.models.generate_content(model=GEMINI_MODEL, contents=prompt)
-        return (response.text or "").strip()
+        response = client.chat(prompt, max_tokens=1500)
+        return (response or "").strip()
     except Exception:
         return ""
 
 
 def generate_quiz_questions(context_text: str, num_questions: int = 5) -> list[dict]:
     """
-    Asks Gemini for multiple-choice questions grounded in the given text.
+    Asks the model for multiple-choice questions grounded in the given text.
     Returns a list of dicts: {question, options: [4 strings], correct_index, topic}.
     Returns [] if generation or parsing fails.
     """
@@ -97,8 +219,8 @@ def generate_quiz_questions(context_text: str, num_questions: int = 5) -> list[d
         f"MATERIAL:\n{context_text[:12000]}"
     )
     try:
-        response = client.models.generate_content(model=GEMINI_MODEL, contents=prompt)
-        raw = response.text.strip()
+        response = client.chat(prompt, max_tokens=1500)
+        raw = response.strip()
         if raw.startswith("```"):
             raw = raw.strip("`").replace("json", "", 1).strip()
         questions = json.loads(raw)

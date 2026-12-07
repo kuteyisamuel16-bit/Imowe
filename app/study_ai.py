@@ -1,5 +1,5 @@
 """
-app/study_ai.py - Gemini helpers for the study tools (course summary, flashcards).
+app/study_ai.py - Grok helpers for the study tools (course summary, flashcards).
 
 Uses its own client with a longer timeout than app.ai: these calls read a lot of
 text and write a lot, so they can legitimately take longer than the 20s used for chat.
@@ -8,18 +8,13 @@ import json
 import logging
 import re
 
-from google import genai
-from google.genai import types
 
 from app.config import settings
-from app.ai import GEMINI_MODEL
+from app import ai
 
 logger = logging.getLogger("imowe.study_ai")
 
-_client = genai.Client(
-    api_key=settings.GEMINI_API_KEY,
-    http_options=types.HttpOptions(timeout=60000),
-) if settings.GEMINI_API_KEY else None
+_client = ai.client
 
 
 def is_configured() -> bool:
@@ -45,12 +40,7 @@ def parse_json(raw: str | None):
 
 
 def _ask_json(prompt: str):
-    response = _client.models.generate_content(
-        model=GEMINI_MODEL,
-        contents=prompt,
-        config=types.GenerateContentConfig(response_mime_type="application/json", max_output_tokens=4500),
-    )
-    return parse_json(response.text)
+    return parse_json(_client.chat(prompt, max_tokens=4500, timeout=60))
 
 
 def _strs(value, limit: int, max_len: int = 400) -> list[str]:
@@ -171,12 +161,7 @@ def read_file_with_ai(data: bytes, mime_type: str) -> str:
         "Output only the transcription - no introduction and no commentary."
     )
     try:
-        response = _client.models.generate_content(
-            model=GEMINI_MODEL,
-            contents=[types.Part.from_bytes(data=data, mime_type=mime_type), prompt],
-            config=types.GenerateContentConfig(max_output_tokens=16000),
-        )
-        return (response.text or "").strip()
+        return _client.vision(data, mime_type, prompt, max_tokens=16000, timeout=90)
     except Exception:
         logger.exception("AI file reading failed")
         return ""

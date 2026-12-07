@@ -1,8 +1,8 @@
 """
-app/skillpath_ai.py - Gemini helpers for SkillPath (research -> curriculum -> lesson).
+app/skillpath_ai.py - Grok helpers for SkillPath (research -> curriculum -> lesson).
 
 Pipeline for a new course:
-  1. research_skill()      Gemini with Google Search grounding writes research notes and we
+  1. research_skill()      Grok with live web search writes research notes and we
                            keep the sources it actually used.
   2. build_curriculum()    Turns the notes into outcomes, prerequisites, modules and lessons.
   3. build_lesson()        (lazily, per lesson) writes slides + narration, a practice task
@@ -12,20 +12,16 @@ Search results are discovery routes, not proof. Sources are stored with the cour
 learner (and a reviewer) can see where it came from.
 """
 import logging
+from urllib.parse import urlparse
 
-from google import genai
-from google.genai import types
 
 from app.config import settings
-from app.ai import GEMINI_MODEL
+from app import ai
 from app.study_ai import parse_json, _strs
 
 logger = logging.getLogger("imowe.skillpath_ai")
 
-_client = genai.Client(
-    api_key=settings.GEMINI_API_KEY,
-    http_options=types.HttpOptions(timeout=90000),
-) if settings.GEMINI_API_KEY else None
+_client = ai.client
 
 LEVELS = ("beginner", "intermediate", "advanced")
 
@@ -49,39 +45,22 @@ def research_skill(skill: str, level: str) -> tuple[str, list[dict], bool]:
         "Prefer primary sources. Be concrete and factual. No filler."
     )
     try:
-        resp = _client.models.generate_content(
-            model=GEMINI_MODEL,
-            contents=prompt,
-            config=types.GenerateContentConfig(
-                tools=[types.Tool(google_search=types.GoogleSearch())],
-                max_output_tokens=4000,
-            ),
-        )
-        notes = (resp.text or "").strip()
+        notes, cites = _client.chat_cited(prompt, max_tokens=4000, timeout=90, search=True)
         sources, seen = [], set()
-        try:
-            gm = resp.candidates[0].grounding_metadata
-            for ch in (gm.grounding_chunks or []):
-                web = getattr(ch, "web", None)
-                if not web or not web.uri or web.uri in seen:
-                    continue
-                seen.add(web.uri)
-                sources.append({"title": (web.title or "Source")[:200], "url": web.uri[:1000]})
-                if len(sources) >= 10:
-                    break
-        except Exception:
-            pass
+        for url in cites:
+            if url in seen:
+                continue
+            seen.add(url)
+            sources.append({"title": (urlparse(url).netloc or "Source")[:200], "url": url[:1000]})
+            if len(sources) >= 10:
+                break
         if notes:
             return notes, sources, bool(sources)
     except Exception as e:
         logger.warning("Grounded research failed for %r: %s", skill, e)
 
     try:  # fallback: no web search
-        resp = _client.models.generate_content(
-            model=GEMINI_MODEL, contents=prompt,
-            config=types.GenerateContentConfig(max_output_tokens=3500),
-        )
-        return (resp.text or "").strip(), [], False
+        return _client.chat(prompt, max_tokens=3500, timeout=90), [], False
     except Exception as e:
         logger.warning("Research fallback failed for %r: %s", skill, e)
         return "", [], False
@@ -150,11 +129,7 @@ def build_curriculum(skill: str, level: str, notes: str) -> dict | None:
         '"modules": [{"title": "...", "summary": "...", "lessons": [{"title": "...", "objective": "..."}]}]}'
     )
     try:
-        resp = _client.models.generate_content(
-            model=GEMINI_MODEL, contents=prompt,
-            config=types.GenerateContentConfig(response_mime_type="application/json", max_output_tokens=5000),
-        )
-        return clean_curriculum(parse_json(resp.text))
+        return clean_curriculum(parse_json(_client.chat(prompt, max_tokens=5000, timeout=90)))
     except Exception as e:
         logger.warning("Curriculum failed for %r: %s", skill, e)
         return None
@@ -221,11 +196,7 @@ def build_lesson(course_title: str, level: str, module_title: str, lesson_title:
         '"takeaway": "..."}'
     )
     try:
-        resp = _client.models.generate_content(
-            model=GEMINI_MODEL, contents=prompt,
-            config=types.GenerateContentConfig(response_mime_type="application/json", max_output_tokens=5000),
-        )
-        return clean_lesson(parse_json(resp.text))
+        return clean_lesson(parse_json(_client.chat(prompt, max_tokens=5000, timeout=90)))
     except Exception as e:
         logger.warning("Lesson failed for %r: %s", lesson_title, e)
         return None
@@ -240,11 +211,7 @@ def answer_question(course_title: str, lesson_title: str, lesson_text: str, ques
         "accurate; say so if you are unsure. No markdown headers."
     )
     try:
-        resp = _client.models.generate_content(
-            model=GEMINI_MODEL, contents=prompt,
-            config=types.GenerateContentConfig(max_output_tokens=1200),
-        )
-        return (resp.text or "").strip()
+        return _client.chat(prompt, max_tokens=1200, timeout=90)
     except Exception as e:
         logger.warning("SkillPath answer failed: %s", e)
         return ""

@@ -1,5 +1,5 @@
 """
-app/skillproof_ai.py - Gemini helpers for SkillProof (assessment design and evaluation).
+app/skillproof_ai.py - Grok helpers for SkillProof (assessment design and evaluation).
 
 Design rules (from the SkillProof plan):
   * Evidence, not just hard questions: knowledge + reasoning + a practical task.
@@ -11,10 +11,8 @@ Design rules (from the SkillProof plan):
 import json
 import logging
 
-from google.genai import types
 
 from app import skillpath_ai
-from app.ai import GEMINI_MODEL
 from app.study_ai import parse_json, _strs
 
 logger = logging.getLogger("imowe.skillproof_ai")
@@ -25,11 +23,7 @@ def is_configured() -> bool:
 
 
 def _ask(prompt: str, tokens: int = 5000):
-    resp = skillpath_ai._client.models.generate_content(
-        model=GEMINI_MODEL, contents=prompt,
-        config=types.GenerateContentConfig(response_mime_type="application/json", max_output_tokens=tokens),
-    )
-    return parse_json(resp.text)
+    return parse_json(skillpath_ai._client.chat(prompt, max_tokens=tokens, timeout=90))
 
 
 # ---------------------------------------------------------------- design

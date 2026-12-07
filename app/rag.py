@@ -13,7 +13,10 @@ import logging
 import math
 import time
 
-from google.genai import types
+try:
+    from google.genai import types
+except ImportError:  # retrieval is optional
+    types = None
 from sqlalchemy.orm import Session
 
 from app import models, ai
@@ -60,12 +63,12 @@ def _normalize(vec: list[float]) -> list[float]:
 
 def embed_texts(texts: list[str], task_type: str) -> list[list[float]]:
     """Embed texts with Gemini. Raises on failure; callers decide how to cope."""
-    if not ai.client or not texts:
+    if not ai.embed_client or not texts:
         return []
     out: list[list[float]] = []
     for i in range(0, len(texts), EMBED_BATCH):
         batch = texts[i:i + EMBED_BATCH]
-        resp = ai.client.models.embed_content(
+        resp = ai.embed_client.models.embed_content(
             model=EMBED_MODEL,
             contents=batch,
             config=types.EmbedContentConfig(task_type=task_type, output_dimensionality=EMBED_DIM),
@@ -78,7 +81,7 @@ def index_material(db: Session, material: models.Material) -> int:
     """(Re)build the chunks for one material. Fails soft: returns 0 on any error."""
     global _last_failure
     text = (material.extracted_text or "").strip()
-    if not text or not ai.client:
+    if not text or not ai.embed_client:
         return 0
     try:
         chunks = chunk_text(text)
@@ -135,7 +138,7 @@ def retrieve(
     material or a whole course. Returns [] when nothing is indexed or on error,
     so callers can fall back to their old behaviour.
     """
-    if not ai.client or not query.strip() or not (study_space_id or material_id):
+    if not ai.embed_client or not query.strip() or not (study_space_id or material_id):
         return []
     try:
         _ensure_indexed(db, study_space_id, material_id)
