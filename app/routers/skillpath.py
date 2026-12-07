@@ -143,6 +143,9 @@ def _course_detail(db: Session, c: models.SkillCourse, user_id: str) -> dict:
                      "percent": round(100 * len(done & {l.id for l in lessons}) / total) if total else 0},
         "next_lesson_id": nxt.id if nxt else None,
         "enrollment": _enroll_out(enr, total),
+        "price": entitlements.COURSE_PRICES.get(c.level),
+        "owned": bool(enr) or entitlements.has_course(db, user_id, c.id),
+        "buy_required": entitlements.enforced(),
     }
 
 
@@ -260,6 +263,11 @@ def enroll(course_id: str, payload: EnrollIn, db: Session = Depends(get_db),
     course = _course_or_404(db, course_id)
     pace = payload.pace_days if payload.pace_days in PACES else 30
     enr = _enrollment(db, current_user.id, course.id)
+    # Courses are bought per level. People already enrolled before this change keep access.
+    if entitlements.enforced() and not enr and not entitlements.has_course(db, current_user.id, course.id):
+        raise HTTPException(status_code=402, detail={
+            "code": "course_purchase_required",
+            "msg": f"Buy this course (${entitlements.COURSE_PRICES.get(course.level, 0)}) to start learning."})
     if enr:
         enr.pace_days = pace  # re-enrolling just changes the pace
     else:

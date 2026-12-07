@@ -8,6 +8,8 @@ Environment variables:
     FRONTEND_URL      where index.html is hosted (the student comes back here after paying)
     BILLING_ENFORCED  "true" to start blocking users without a plan (leave unset while testing)
 
+Purchases (kind): semester plan, SkillPath course (price by level), AI top-up credits. Prices live in entitlements.py.
+
 Money is never trusted from the browser. After the student pays, WE ask Flutterwave directly
 whether the payment really happened, for the right amount, in USD, for that exact reference.
 """
@@ -64,7 +66,10 @@ def _flw(method: str, path: str, payload: dict | None = None) -> dict:
 
 # ---------------------------------------------------------------- schemas
 class CheckoutIn(BaseModel):
-    plan: str
+    kind: str = "semester"          # semester | course | credits
+    plan: str = ""                  # semester: basic | standard | full
+    course_id: str = ""             # course: the SkillPath course being bought
+    pack: str = ""                  # credits: a pack id
 
 
 class VerifyIn(BaseModel):
@@ -85,32 +90,54 @@ def billing_status(db: Session = Depends(get_db), user: models.User = Depends(ge
     return {**ent.snapshot(db, user.id), "plans": _plans_out(), "currency": CURRENCY}
 
 
+def _price_item(db: Session, user: models.User, payload: CheckoutIn) -> tuple[str, str, str, int, str]:
+    """Returns (kind, plan_or_level, ref, price, title). The price always comes from the server."""
+    kind = (payload.kind or "semester").strip().lower()
+    if kind == "semester":
+        pid = (payload.plan or "").strip().lower()
+        plan = ent.PLANS.get(pid)
+        if not plan:
+            raise HTTPException(status_code=422, detail="Choose Student Basic, Plus or Premium.")
+        return kind, pid, "", plan["price"], f"{plan['name']} - one semester ({ent.SEMESTER_DAYS // 30} months)"
+    if kind == "course":
+        course = db.query(models.SkillCourse).filter(models.SkillCourse.id == payload.course_id).first()
+        if not course:
+            raise HTTPException(status_code=404, detail="Course not found.")
+        if ent.has_course(db, user.id, course.id):
+            raise HTTPException(status_code=409, detail="You already own this course.")
+        price = ent.COURSE_PRICES.get(course.level)
+        if not price:
+            raise HTTPException(status_code=422, detail="This course can't be bought yet.")
+        return kind, course.level, course.id, price, f"{ent.COURSE_LABEL[course.level]}: {course.title}"[:100]
+    if kind == "credits":
+        pack = ent.PACKS.get((payload.pack or "").strip())
+        if not pack:
+            raise HTTPException(status_code=422, detail="Choose a credit pack.")
+        return kind, "", payload.pack.strip(), pack["price"], f"AI top-up: {pack['name']}"
+    raise HTTPException(status_code=422, detail="Unknown purchase type.")
+
+
 @router.post("/checkout", dependencies=[Depends(ratelimit.billing_limit)])
 def checkout(payload: CheckoutIn, db: Session = Depends(get_db), user: models.User = Depends(get_current_user)):
-    plan = ent.PLANS.get((payload.plan or "").strip().lower())
-    if not plan:
-        raise HTTPException(status_code=422, detail="Choose Basic, Standard or Full.")
-    plan_id = payload.plan.strip().lower()
     base = (os.getenv("FRONTEND_URL") or "").rstrip("/")
     if not base:
         raise HTTPException(status_code=503, detail="Payments aren't set up yet. Please try again later.")
+    kind, plan_id, ref, price, title = _price_item(db, user, payload)
 
     tx_ref = f"imowe-{secrets.token_hex(10)}"
-    pay = models.Payment(user_id=user.id, plan=plan_id, amount=plan["price"], currency=CURRENCY, tx_ref=tx_ref)
+    pay = models.Payment(user_id=user.id, plan=plan_id or kind, kind=kind, ref=ref or None,
+                         amount=price, currency=CURRENCY, tx_ref=tx_ref)
     db.add(pay)
     db.commit()
 
     data = _flw("POST", "/payments", {
         "tx_ref": tx_ref,
-        "amount": plan["price"],
+        "amount": price,
         "currency": CURRENCY,
         "redirect_url": base + "/",
         "customer": {"email": user.email, "name": user.full_name or "Student"},
-        "customizations": {
-            "title": "IMOWE",
-            "description": f"{plan['name']} plan - one semester ({ent.SEMESTER_DAYS // 30} months)",
-        },
-        "meta": {"user_id": user.id, "plan": plan_id},
+        "customizations": {"title": "IMOWE", "description": title},
+        "meta": {"user_id": user.id, "kind": kind, "ref": ref},
     })
     link = (data.get("data") or {}).get("link")
     if data.get("status") != "success" or not link:
@@ -128,20 +155,39 @@ def _apply_payment(db: Session, pay: models.Payment, txn: dict, background_tasks
     pay.provider_txn_id = str(txn.get("id") or "")
 
     sub = ent.get_subscription(db, pay.user_id)
-    if sub.plan == pay.plan and sub.expires_at > now:
-        sub.expires_at = sub.expires_at + timedelta(days=ent.SEMESTER_DAYS)     # renewing early: add on
+    item, until = "", "No expiry"
+    if pay.kind == "course":
+        # Buying a course gives the same baseline AI allowance whatever its level or price.
+        # It never replaces a semester plan that is still running.
+        item = f"{ent.COURSE_LABEL.get(pay.plan, 'Course')} (SkillPath)"
+        end = now + timedelta(days=ent.COURSE_ACCESS_DAYS)
+        if sub.plan in ("trial", "learner") or sub.expires_at <= now:
+            if sub.plan != "learner" or sub.expires_at <= now:
+                sub.plan, sub.starts_at = "learner", now
+            sub.expires_at = max(sub.expires_at, end)
+        existing = db.query(models.SkillEnrollment).filter_by(user_id=pay.user_id, course_id=pay.ref).first()
+        if not existing:
+            db.add(models.SkillEnrollment(user_id=pay.user_id, course_id=pay.ref))
+        until = sub.expires_at.strftime("%d %b %Y")
+    elif pay.kind == "credits":
+        pack = ent.PACKS[pay.ref]
+        item = f"AI top-up: {pack['name']}"
+        db.add(models.CreditGrant(user_id=pay.user_id, credits=pack["credits"], payment_id=pay.id))
     else:
-        sub.plan = pay.plan
-        sub.starts_at = now
-        sub.expires_at = now + timedelta(days=ent.SEMESTER_DAYS)
+        if sub.plan == pay.plan and sub.expires_at > now:
+            sub.expires_at = sub.expires_at + timedelta(days=ent.SEMESTER_DAYS)     # renewing early: add on
+        else:
+            sub.plan = pay.plan
+            sub.starts_at = now
+            sub.expires_at = now + timedelta(days=ent.SEMESTER_DAYS)
+        item, until = ent.PLANS[pay.plan]["name"], sub.expires_at.strftime("%d %b %Y")
     db.commit()
 
     user = db.query(models.User).filter(models.User.id == pay.user_id).first()
     if user and background_tasks is not None:
         background_tasks.add_task(
             email_service.send_payment_receipt_email,
-            user.email, user.full_name, ent.PLANS[pay.plan]["name"], pay.amount, pay.currency,
-            sub.expires_at.strftime("%d %b %Y"), pay.tx_ref,
+            user.email, user.full_name, item, pay.amount, pay.currency, until, pay.tx_ref,
         )
 
 
@@ -170,8 +216,9 @@ def _confirm(db: Session, transaction_id: str, tx_ref: str, background_tasks, us
 
 @router.post("/verify", dependencies=[Depends(ratelimit.billing_limit)])
 def verify(payload: VerifyIn, background_tasks: BackgroundTasks, db: Session = Depends(get_db), user: models.User = Depends(get_current_user)):
-    _confirm(db, payload.transaction_id, payload.tx_ref, background_tasks, user.id)
-    return {**ent.snapshot(db, user.id), "plans": _plans_out(), "currency": CURRENCY}
+    pay = _confirm(db, payload.transaction_id, payload.tx_ref, background_tasks, user.id)
+    return {**ent.snapshot(db, user.id), "plans": _plans_out(), "currency": CURRENCY,
+            "purchase": {"kind": pay.kind, "ref": pay.ref}}
 
 
 @router.post("/webhook")
