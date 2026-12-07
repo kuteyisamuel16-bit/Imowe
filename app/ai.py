@@ -44,6 +44,8 @@ class GrokClient:
 
     def _body(self, content, system, max_tokens, stream=False, search=False):
         body = {"model": self.model, "messages": _messages(content, system), "max_tokens": max_tokens}
+        if settings.GROK_REASONING_EFFORT:
+            body["reasoning_effort"] = settings.GROK_REASONING_EFFORT
         if stream:
             body["stream"] = True
         if search:
@@ -60,7 +62,7 @@ class GrokClient:
         """Returns (text, citations[list of url strings])."""
         r = httpx.post(f"{XAI_BASE}/chat/completions", headers=self._headers, timeout=timeout,
                        json=self._body(content, system, max_tokens, search=search))
-        if search and r.status_code in (400, 404, 422):  # live search not available for this model/key
+        if search and r.status_code in (400, 404, 410, 422):  # live search not available for this model/key
             logger.warning("xAI live search rejected (%s); retrying without it", r.status_code)
             r = httpx.post(f"{XAI_BASE}/chat/completions", headers=self._headers, timeout=timeout,
                            json=self._body(content, system, max_tokens))

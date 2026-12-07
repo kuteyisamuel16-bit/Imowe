@@ -15,6 +15,7 @@ class Settings(BaseSettings):
         return [origin.strip() for origin in self.CORS_ORIGINS.split(",") if origin.strip()]
 
     XAI_API_KEY: str = ""  # Grok key; AI features are disabled until this is set
-    GROK_MODEL: str = "grok-4-fast-non-reasoning"  # set to the model name from your xAI console
+    GROK_MODEL: str = "grok-4.3"  # any chat model id from your xAI console (GET https://api.x.ai/v1/models)
+    GROK_REASONING_EFFORT: str = "none"  # none | low | medium | high ; "" to omit. "none" = fastest, best for a tutor
     GEMINI_API_KEY: str = ""  # optional: retrieval embeddings only
 settings = Settings()
