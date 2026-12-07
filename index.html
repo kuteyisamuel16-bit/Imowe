@@ -695,6 +695,52 @@
     .sp-pop{grid-template-columns:repeat(6,1fr);}
     .spc-banner{height:220px;}
   }
+
+  /* ---------- SkillProof ---------- */
+  .pf-intro{background:linear-gradient(135deg,rgba(79,110,247,.22),rgba(16,40,30,.92) 80%); border:1px solid var(--line-hi); border-radius:22px; padding:18px;}
+  .pf-intro h3{font-size:21px; margin-bottom:6px;} .pf-intro p{font-size:13.5px; color:var(--dim); line-height:1.5;}
+  .pf-form{display:flex; flex-direction:column; gap:10px; margin-top:14px;}
+  .pf-form input[type=text], .pf-form select, .pf-ta{width:100%; background:var(--panel2); border:1px solid var(--line); border-radius:14px; padding:13px 14px; font-size:14.5px; outline:none; color:var(--ink);}
+  .pf-form input:focus, .pf-form select:focus, .pf-ta:focus{border-color:var(--accent);}
+  .pf-ta{resize:vertical; line-height:1.5; margin-top:8px; min-height:96px;}
+  .pf-steps{list-style:none; margin-top:12px;} .pf-steps li{display:flex; gap:10px; font-size:13.5px; color:var(--dim); margin-bottom:7px; line-height:1.4;}
+  .pf-steps li b{color:var(--accent); font-family:'Sora',sans-serif;}
+  .pf-pill{display:inline-block; padding:3px 10px; border-radius:999px; font-size:11.5px; font-weight:700; background:var(--panel2); border:1px solid var(--line); color:var(--dim);}
+  .pf-pill.meets{background:var(--accent); color:var(--accent-ink); border-color:var(--accent);}
+  .pf-pill.developing{background:rgba(251,191,36,.16); color:#FBBF24; border-color:rgba(251,191,36,.4);}
+  .pf-pill.review, .pf-pill.not_yet{background:rgba(148,163,184,.14); color:var(--dim);}
+  .pf-banner{border-radius:22px; padding:20px; text-align:center; border:1px solid var(--line-hi); background:var(--panel);}
+  .pf-banner.meets{background:var(--accent); color:var(--accent-ink); border-color:var(--accent);}
+  .pf-banner.developing{background:rgba(251,191,36,.12); border-color:rgba(251,191,36,.4);}
+  .pf-banner small{display:block; font-size:12px; opacity:.8; margin-bottom:4px; letter-spacing:.06em; text-transform:uppercase; font-weight:700;}
+  .pf-banner strong{display:block; font:700 24px 'Sora',sans-serif; line-height:1.2;} .pf-banner p{font-size:13px; margin-top:8px; line-height:1.45; opacity:.9;}
+  .pf-bar{margin-bottom:12px;} .pf-bar .t{display:flex; justify-content:space-between; font-size:13.5px; margin-bottom:5px;} .pf-bar .t span{color:var(--dim); font-size:12.5px;}
+  .pf-bar i{display:block; height:8px; border-radius:99px; background:var(--panel2); overflow:hidden;} .pf-bar i b{display:block; height:100%; background:var(--accent); border-radius:99px;}
+  .pf-ev{border-top:1px solid var(--line); padding:12px 0; font-size:13.5px; line-height:1.5;}
+  .pf-ev:first-child{border-top:0; padding-top:0;}
+  .pf-ev q{display:block; margin:6px 0; padding:8px 10px; border-left:3px solid var(--accent); background:var(--bg2); border-radius:6px; color:var(--dim); font-size:12.5px; quotes:none; white-space:pre-wrap;}
+  .pf-qn{font-weight:600; font-size:14.5px; line-height:1.45; margin-bottom:8px;}
+  .pf-rub{list-style:none; margin-top:6px;} .pf-rub li{font-size:13px; color:var(--dim); margin-bottom:6px; line-height:1.4;} .pf-rub li b{color:var(--ink);}
+  .cert-card{position:relative; background:#F8F7F2; color:#101828; border-radius:18px; padding:26px 20px; text-align:center; border:6px double #C9A227; box-shadow:0 10px 40px rgba(0,0,0,.35);}
+  .cert-card img.lg{width:46px; height:46px; object-fit:contain;}
+  .cert-card .ck{font-size:11px; letter-spacing:.2em; text-transform:uppercase; color:#667085; margin-top:6px;}
+  .cert-card h3{font:700 21px 'Sora',sans-serif; margin:6px 0 14px; color:#101828;}
+  .cert-card .nm{font:700 26px 'Sora',sans-serif; margin:6px 0; word-break:break-word;}
+  .cert-card .sk{font-size:16px; font-weight:600; margin:6px 0;}
+  .cert-card .cm{font-size:13px; color:#344054; line-height:1.5; margin:10px 0;}
+  .cert-card .meta{display:flex; justify-content:space-between; align-items:flex-end; gap:12px; margin-top:16px; text-align:left; font-size:12px; color:#344054;}
+  .cert-card .meta b{display:block; color:#101828; font-size:13px; word-break:break-all;}
+  .cert-card .fine{font-size:10.5px; color:#667085; line-height:1.45; margin-top:14px;}
+  .cert-card .stamp{position:absolute; inset:0; display:grid; place-items:center; pointer-events:none; font:800 34px 'Sora',sans-serif; color:rgba(220,38,38,.55); transform:rotate(-18deg); letter-spacing:.1em;}
+  .vf-res{border-radius:22px; padding:20px; border:1px solid var(--line-hi); background:var(--panel); margin-top:16px;}
+  .vf-res.ok{border-color:rgba(184,243,74,.5);} .vf-res.bad{border-color:rgba(239,68,68,.5);}
+  .vf-head{display:flex; align-items:center; gap:10px; margin-bottom:12px; font:700 18px 'Sora',sans-serif;}
+  .vf-row{display:flex; justify-content:space-between; gap:12px; padding:9px 0; border-top:1px solid var(--line); font-size:14px;} .vf-row span{color:var(--dim);} .vf-row b{text-align:right; font-weight:600;}
+  @media print{
+    body *{visibility:hidden !important;}
+    #certPrint, #certPrint *{visibility:visible !important;}
+    #certPrint{position:absolute; left:0; top:0; width:100%; box-shadow:none;}
+  }
 </style>
 </head>
 <body>
@@ -991,7 +1037,7 @@
     <div class="sp-sub">My learning</div>
     <div id="spMy"><p class="muted">Loading…</p></div>
     <div class="sp-sub">Certificates</div>
-    <div class="row" style="cursor:default;"><div class="row-ico dark"><i data-i="cap" data-s="22"></i></div><div class="row-info"><strong>IMOWE certificates</strong><span>Coming soon. Finish courses now and they will count.</span></div><span class="badge soft">Soon</span></div>
+    <div class="row" data-action="nav" data-arg="proofs"><div class="row-ico lime"><i data-i="award" data-s="22"></i></div><div class="row-info"><strong>SkillProof</strong><span>Take an assessment and earn a verifiable IMOWE certificate.</span></div><span class="row-right"><i data-i="chev" data-s="18"></i></span></div>
     <p class="sp-note">Courses are written by AI from web research and may contain mistakes. Check important facts against the sources listed on each course.</p>
   </section>
 
@@ -1005,6 +1051,64 @@
   <section id="s-skilllesson" class="screen">
     <div class="head"><button class="icon-btn" data-action="spBackCourse" aria-label="Back to course"><i data-i="back"></i></button><h2 id="spLTitle">Lesson</h2></div>
     <div id="spLessonBody"><p class="muted">Loading…</p></div>
+  </section>
+
+  <!-- ================= SKILLPROOF HUB ================= -->
+  <section id="s-proofs" class="screen">
+    <div class="head"><button class="icon-btn" data-action="back" aria-label="Back"><i data-i="back"></i></button><h2>SkillProof</h2></div>
+    <div class="pf-intro">
+      <h3>Show what you can actually do</h3>
+      <p>Take an assessment built from several kinds of evidence. If you meet the standard, you can claim an IMOWE competency certificate that anyone can check.</p>
+      <ul class="pf-steps">
+        <li><b>1</b><span>Knowledge questions, then explaining your decisions in your own words.</span></li>
+        <li><b>2</b><span>A practical task. The marking criteria are shown before you start.</span></li>
+        <li><b>3</b><span>A report showing what the evidence supports, and where to improve.</span></li>
+      </ul>
+      <div class="pf-form">
+        <input id="pfSkill" type="text" maxlength="80" placeholder="Skill to assess, e.g. Python" autocomplete="off">
+        <select id="pfLevel" aria-label="Level"><option value="beginner">Beginner</option><option value="intermediate">Intermediate</option><option value="advanced">Advanced</option></select>
+        <input id="pfClaim" type="text" maxlength="200" placeholder="Certificate you already hold (optional)" autocomplete="off">
+        <button class="btn btn-lime btn-block" id="pfStartBtn" data-action="pfStart">Start assessment</button>
+        <div class="form-error" id="pfError"></div>
+      </div>
+      <p class="sp-note">About 20 to 30 minutes, not timed, written answers on your phone. Any certificate you mention is not checked by IMOWE. The assessment only looks at what you show here.</p>
+    </div>
+    <div class="sp-sub">My assessments</div>
+    <div id="pfList"><p class="muted">Loading…</p></div>
+    <div class="sp-sub">My certificates</div>
+    <div id="pfCreds"><p class="muted">Loading…</p></div>
+    <div class="sp-sub">Check a certificate</div>
+    <button class="row" data-action="pfOpenVerify"><div class="row-ico dark"><i data-i="search" data-s="22"></i></div><div class="row-info"><strong>Verify an IMOWE certificate</strong><span>Enter a certificate ID to see if it is genuine.</span></div><span class="row-right"><i data-i="chev" data-s="18"></i></span></button>
+  </section>
+
+  <!-- ================= SKILLPROOF ASSESSMENT ================= -->
+  <section id="s-proofrun" class="screen">
+    <div class="head"><button class="icon-btn" data-action="pfLeave" aria-label="Back"><i data-i="back"></i></button><h2 id="pfRunTitle">Assessment</h2></div>
+    <div id="pfRunBody"><p class="muted">Loading…</p></div>
+  </section>
+
+  <!-- ================= SKILLPROOF REPORT ================= -->
+  <section id="s-proofreport" class="screen">
+    <div class="head"><button class="icon-btn" data-action="pfLeave" aria-label="Back"><i data-i="back"></i></button><h2>Competency report</h2></div>
+    <div id="pfReportBody"><p class="muted">Loading…</p></div>
+  </section>
+
+  <!-- ================= CERTIFICATE ================= -->
+  <section id="s-cert" class="screen">
+    <div class="head"><button class="icon-btn" data-action="back" aria-label="Back"><i data-i="back"></i></button><h2>Certificate</h2></div>
+    <div id="certBody"><p class="muted">Loading…</p></div>
+  </section>
+
+  <!-- ================= PUBLIC VERIFY ================= -->
+  <section id="s-verify" class="screen">
+    <div class="head"><button class="icon-btn" data-action="verifyBack" aria-label="Back"><i data-i="back"></i></button><h2>Verify a certificate</h2></div>
+    <p class="muted" style="margin-bottom:12px;">Enter the certificate ID, for example IMW-2026-AB12CD34. No login needed.</p>
+    <form id="verifyForm" class="pf-form" style="margin-top:0;">
+      <input id="verifyCode" type="text" maxlength="24" placeholder="IMW-2026-XXXXXXXX" autocomplete="off" autocapitalize="characters">
+      <button class="btn btn-lime btn-block" type="submit">Check certificate</button>
+    </form>
+    <div id="verifyResult"></div>
+    <p class="sp-note">IMOWE competency certificates show that a person demonstrated skills in an IMOWE assessment. They are not academic or professional qualifications, and IMOWE does not confirm certificates issued by other organisations.</p>
   </section>
 
   <!-- ================= HELP ================= -->
@@ -1134,6 +1238,7 @@
       <div class="stat"><strong id="pfProgress">–</strong><span>Overall Progress</span></div>
     </div>
     <div class="menu">
+      <button class="menu-item" data-action="nav" data-arg="proofs"><i data-i="award"></i><span>SkillProof &amp; Certificates</span><i data-i="chev" data-s="18"></i></button>
       <button class="menu-item" data-action="nav" data-arg="memory"><i data-i="brain"></i><span>Learning Memory</span><i data-i="chev" data-s="18"></i></button>
       <button class="menu-item" data-action="nav" data-arg="intel"><i data-i="chart"></i><span>Academic Intelligence</span><i data-i="chev" data-s="18"></i></button>
       <button class="menu-item" data-action="nav" data-arg="recs"><i data-i="spark"></i><span>Recommendations</span><i data-i="chev" data-s="18"></i></button>
@@ -1157,6 +1262,7 @@
   <button class="sn" data-action="nav" data-arg="tutor"><i data-i="bot"></i><span>AI Tutor</span></button>
   <button class="sn" data-action="nav" data-arg="study"><i data-i="grid"></i><span>Study Spaces</span></button>
   <button class="sn" data-action="nav" data-arg="skillpath"><i data-i="spark"></i><span>SkillPath</span></button>
+  <button class="sn" data-action="nav" data-arg="proofs"><i data-i="award"></i><span>SkillProof</span></button>
   <button class="sn" data-action="nav" data-arg="library"><i data-i="book"></i><span>Library</span></button>
   <button class="sn" data-action="nav" data-arg="meeting"><i data-i="group"></i><span>Study Meetings</span></button>
   <button class="sn" data-action="nav" data-arg="deadlines"><i data-i="cal"></i><span>Deadlines</span></button>
@@ -1756,34 +1862,34 @@ let currentFilter = 'current';
 
 const navStack = [];
 let currentScreenName = 'landing', isAdmin = false, sidePlanAt = 0;
-const activeMainFor = { home:'home', library:'library', study:'study', course:'study', material:'study', tutor:'tutor', video:'tutor', profile:'profile', memory:'profile', intel:'profile', recs:'profile', summary:'study', flashcards:'study', meeting:'home', deadlines:'home', skillpath:'home', skillcourse:'home', skilllesson:'home', help:'profile', plans:'profile', admin:'profile' };
+const activeMainFor = { home:'home', library:'library', study:'study', course:'study', material:'study', tutor:'tutor', video:'tutor', profile:'profile', memory:'profile', intel:'profile', recs:'profile', summary:'study', flashcards:'study', meeting:'home', deadlines:'home', skillpath:'home', skillcourse:'home', skilllesson:'home', proofs:'home', proofrun:'home', proofreport:'home', cert:'home', verify:'home', help:'profile', plans:'profile', admin:'profile' };
 
 function showScreen(name, { push = true } = {}){
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   $('s-' + name).classList.add('active');
   if (push && navStack[navStack.length - 1] !== name) navStack.push(name);
   if (navStack.length > 30) navStack.shift();
-  $('bottomNav').classList.toggle('show', !!user && name !== 'landing');
+  $('bottomNav').classList.toggle('show', !!user && name !== 'landing' && name !== 'verify');
   document.querySelectorAll('.bn').forEach(b => b.classList.toggle('active', b.dataset.arg === activeMainFor[name]));
   currentScreenName = name;
-  document.body.classList.toggle('desk-on', !!user && name !== 'landing');
+  document.body.classList.toggle('desk-on', !!user && name !== 'landing' && name !== 'verify');
   paintSideNav();
   window.scrollTo(0, 0);
 }
 
 function go(name, opts = {}){
-  if (!user && name !== 'landing'){ openAuth('login'); return; }
+  if (!user && name !== 'landing' && name !== 'verify'){ openAuth('login'); return; }
   if (name !== 'video' && typeof stopVideo === 'function') stopVideo();
   showScreen(name, opts);
   if (opts.noload) return;
-  const loaders = { home:loadHome, library:loadLibrary, study:loadStudy, profile:loadProfile, memory:loadMemory, intel:loadIntel, recs:loadRecs, deadlines:loadDeadlines, skillpath:loadSkillPath, help:loadHelp, plans:loadPlans, admin:loadAdmin };
+  const loaders = { home:loadHome, library:loadLibrary, study:loadStudy, profile:loadProfile, memory:loadMemory, intel:loadIntel, recs:loadRecs, deadlines:loadDeadlines, skillpath:loadSkillPath, proofs:loadProofs, verify:loadVerifyScreen, help:loadHelp, plans:loadPlans, admin:loadAdmin };
   loaders[name] && loaders[name]();
 }
 
 function goBack(){
   navStack.pop();
   const prev = navStack[navStack.length - 1] || 'home';
-  go(prev, { push:false, noload:['course','material','tutor','video','skillcourse','skilllesson'].includes(prev) });
+  go(prev, { push:false, noload:['course','material','tutor','video','skillcourse','skilllesson','proofrun','proofreport','cert'].includes(prev) });
 }
 
 function openAuth(type){
@@ -1920,6 +2026,21 @@ const ACTIONS = {
   meetInvite: () => shareMeetingInvite(),
   meetCopyCode: () => copyMeetingCode(),
 
+  pfStart: () => pfStart(),
+  pfOpen: (el) => openProof(el.dataset.id),
+  pfLeave: () => { if (pf.fromRun && !confirm('Leave this assessment? Your answers are saved on this device.')) return; goBack(); },
+  pfSubmit: (el) => pfSubmit(el),
+  pfClaimCert: (el) => pfClaim(el),
+  pfRetake: (el) => pfRetake(el),
+  pfAppeal: (el) => pfAppeal(el),
+  pfCert: (el) => openCert(el.dataset.arg),
+  pfCopyLink: () => pfCopyLink(),
+  pfShare: () => pfShare(),
+  pfPrint: () => window.print(),
+  pfRevoke: (el) => pfRevoke(el),
+  pfOpenVerify: () => { $('verifyResult').innerHTML = ''; go('verify'); },
+  verifyBack: () => { if (user) goBack(); else { go('landing'); } },
+  spProve: () => { const c = sp.course; if (!c) return; pf.seed = { skill:c.skill, level:c.level, course_id:c.id }; go('proofs'); },
   spOpenCourse: (el) => openSpCourse(el.dataset.id),
   spBuild: () => spBuild(),
   spCat: (el) => spPickCat(el.dataset.arg),
@@ -4259,7 +4380,7 @@ function renderSpCourse(c){
   let cta = '';
   if (!enr) cta = `<button class="btn btn-lime btn-block" data-action="spEnroll" data-start="1" style="margin-top:16px; padding:15px;">Start course ${ic('chev', 18)}</button>`;
   else if (c.next_lesson_id) cta = `<button class="btn btn-lime btn-block" data-action="spLesson" data-id="${esc(c.next_lesson_id)}" style="margin-top:16px; padding:15px;">${pr.done ? 'Continue' : 'Start'}: ${esc(nextTitle)} ${ic('chev', 18)}</button>`;
-  else if (done) cta = `<div class="card"><strong>You finished every lesson. Well done!</strong><p class="muted" style="margin-top:4px;">Certificates and project assessment are coming soon.</p></div>`;
+  else if (done) cta = `<div class="card"><strong>You finished every lesson. Well done!</strong><p class="muted" style="margin-top:4px;">Now show what you can do with a SkillProof assessment.</p></div>`;
   $('spCourseBody').innerHTML = `
     <div class="spc-banner" style="background:${grad}"><div class="big">${ic(icon, 40)}</div></div>
     <div class="spc-title">${esc(c.title)}</div>
@@ -4268,12 +4389,13 @@ function renderSpCourse(c){
     ${enr ? `<div class="hero-stat" style="margin-top:14px;"><div><span>Your progress</span><strong>${pr.percent}%</strong><p>${pr.done} of ${pr.total} lessons · aim to finish by ${esc(target)}</p></div><div class="ring" style="--p:${pr.percent}"><span>${pr.percent}%</span></div></div>` : ''}
     ${c.outcomes.length ? `<div class="card"><div class="card-head"><h3>What you'll learn</h3></div><ul class="sp-checks">${c.outcomes.map(o => `<li><span class="tk">${ic('check', 14)}</span><span>${esc(o)}</span></li>`).join('')}</ul></div>` : ''}
     <div class="card"><div class="card-head"><h3>Course features</h3></div>
-      <div class="sp-feat"><div>${ic('bot', 26)}AI Tutor support</div><div>${ic('layers', 26)}Practical projects</div><div>${ic('award', 26)}Certificate<small>Coming soon</small></div></div></div>
+      <div class="sp-feat"><div>${ic('bot', 26)}AI Tutor support</div><div>${ic('layers', 26)}Practical projects</div><div>${ic('award', 26)}Certificate<small>Earn via SkillProof</small></div></div></div>
     <div class="card"><div class="card-head"><h3>${enr ? 'Your pace' : 'Choose your pace'}</h3></div>
       <p class="muted" style="margin-bottom:10px;">A target to keep you going. It never skips the practice.</p>
       <div class="chips" id="spPaces" style="flex-wrap:wrap;">${SP_PACES.map(([d, l]) => `<button class="chip" data-action="spPace" data-arg="${d}">${l}</button>`).join('')}</div>
       ${enr ? `<button class="btn btn-ghost btn-block" data-action="spEnroll" style="margin-top:4px;">Update pace</button>` : ''}</div>
     ${cta}
+    ${enr ? `<div class="card"><div class="card-head"><h3>Prove what you learned</h3></div><p class="muted" style="margin-bottom:10px;">Take a SkillProof assessment for ${esc(c.skill)} and earn a certificate you can share.</p><button class="btn btn-lime btn-block" data-action="spProve">Take the assessment</button></div>` : ''}
     ${c.prerequisites.length ? `<div class="card"><div class="card-head"><h3>Before you start</h3></div><ul class="sp-list">${c.prerequisites.map(o => `<li>${esc(o)}</li>`).join('')}</ul></div>` : ''}
     <div class="card"><div class="card-head"><h3>Curriculum</h3></div>
       ${c.modules.map((m, mi) => `<details class="chap" ${mi === 0 ? 'open' : ''}><summary><span class="n">${mi + 1}</span><span class="t">${esc(m.title)}</span>${ic('chev', 16)}</summary>
@@ -4375,6 +4497,284 @@ async function spComplete(btn){
 }
 
 /* =========================================================
+   SKILLPROOF
+   ========================================================= */
+const pf = { a:null, seed:null, fromRun:false, cert:null, busy:false };
+Object.assign(api, {
+  pfList: () => apiRequest('/skillproof/assessments'),
+  pfCreds: () => apiRequest('/skillproof/credentials'),
+  pfCreate: (body) => apiRequest('/skillproof/assessments', { method:'POST', body }),
+  pfGet: (id) => apiRequest(`/skillproof/assessments/${id}`),
+  pfSubmit: (id, body) => apiRequest(`/skillproof/assessments/${id}/submit`, { method:'POST', body }),
+  pfAppeal: (id, reason) => apiRequest(`/skillproof/assessments/${id}/appeal`, { method:'POST', body:{ reason } }),
+  pfClaim: (id) => apiRequest(`/skillproof/assessments/${id}/credential`, { method:'POST' }),
+  pfRevoke: (code) => apiRequest(`/skillproof/credentials/${encodeURIComponent(code)}/revoke`, { method:'POST' }),
+  pfVerify: (code) => apiRequest(`/skillproof/verify/${encodeURIComponent(code)}`),
+});
+const PF_OUTCOME = { meets:'Meets the standard', developing:'Developing', not_yet:'Not yet at this level', review:'Needs further review' };
+const pfDate = (d) => d ? new Date(d).toLocaleDateString([], { day:'numeric', month:'long', year:'numeric' }) : '';
+const pfDraftKey = (id) => `imowe_pf_${id}`;
+const pfLoadDraft = (id) => { try{ return JSON.parse(localStorage.getItem(pfDraftKey(id)) || 'null'); }catch{ return null; } };
+const pfSaveDraft = (id, d) => { try{ localStorage.setItem(pfDraftKey(id), JSON.stringify(d)); }catch{} };
+const pfClearDraft = (id) => { try{ localStorage.removeItem(pfDraftKey(id)); }catch{} };
+const pfVerifyUrl = (code) => `${location.origin}${location.pathname}#verify=${encodeURIComponent(code)}`;
+
+async function loadProofs(){
+  pf.fromRun = false;
+  $('pfError').classList.remove('show');
+  if (pf.seed){
+    $('pfSkill').value = pf.seed.skill || ''; if (pf.seed.level) $('pfLevel').value = pf.seed.level;
+  }
+  const [list, creds] = await Promise.all([api.pfList().catch(() => null), api.pfCreds().catch(() => null)]);
+  $('pfList').innerHTML = list === null ? '<p class="muted">Could not load your assessments.</p>'
+    : (list.length ? list.map(a => `<div class="row" data-action="pfOpen" data-id="${esc(a.id)}">
+        <div class="row-ico dark">${ic('check', 22)}</div>
+        <div class="row-info"><strong>${esc(a.skill)}</strong><span>${esc(spLevelName(a.level))} · ${a.status === 'evaluated' ? esc(pfDate(a.submitted_at)) : 'In progress'}</span></div>
+        ${a.status === 'evaluated' ? `<span class="pf-pill ${esc(a.outcome)}">${esc(PF_OUTCOME[a.outcome] || '')}</span>` : '<span class="pf-pill">Continue</span>'}</div>`).join('')
+      : '<p class="muted">No assessments yet. Start one above.</p>');
+  $('pfCreds').innerHTML = creds === null ? '<p class="muted">Could not load your certificates.</p>'
+    : (creds.length ? creds.map(c => `<div class="row" data-action="pfCert" data-arg="${esc(c.code)}">
+        <div class="row-ico lime">${ic('award', 22)}</div>
+        <div class="row-info"><strong>${esc(c.skill)}</strong><span>${esc(spLevelName(c.level))} · ${esc(c.code)}</span></div>
+        <span class="pf-pill ${c.status === 'active' ? 'meets' : ''}">${c.status === 'active' ? 'Active' : 'Withdrawn'}</span></div>`).join('')
+      : '<p class="muted">No certificates yet. You earn one when you meet the standard.</p>');
+}
+
+async function pfStart(){
+  if (pf.busy) return;
+  const skill = $('pfSkill').value.trim(), err = $('pfError'); err.classList.remove('show');
+  if (skill.length < 2){ err.textContent = 'Type the skill you want to be assessed on.'; err.classList.add('show'); return; }
+  const body = { skill, level:$('pfLevel').value, cert_claim:$('pfClaim').value.trim() || null };
+  if (pf.seed && pf.seed.course_id && pf.seed.skill.toLowerCase() === skill.toLowerCase()) body.course_id = pf.seed.course_id;
+  pf.busy = true;
+  const btn = $('pfStartBtn'); btn.disabled = true; btn.textContent = 'Preparing your assessment…';
+  try{
+    const a = await api.pfCreate(body);
+    pf.seed = null;
+    showProofRun(a);
+  }catch(ex){ err.textContent = ex.message; err.classList.add('show'); }
+  finally{ pf.busy = false; btn.disabled = false; btn.textContent = 'Start assessment'; }
+}
+
+async function openProof(id){
+  go('proofrun', { noload:true });
+  $('pfRunTitle').textContent = 'Assessment'; $('pfRunBody').innerHTML = spLoading('Opening…');
+  try{
+    const a = await api.pfGet(id);
+    if (a.status === 'evaluated') showProofReport(a); else renderProofRun(a);
+  }catch(ex){ $('pfRunBody').innerHTML = `<div class="empty"><h3>Couldn't open this</h3>${esc(ex.message || '')}</div>`; }
+}
+function showProofRun(a){ go('proofrun', { noload:true }); if (a.status === 'evaluated') showProofReport(a); else renderProofRun(a); }
+function showProofReport(a){
+  if (navStack[navStack.length - 1] === 'proofrun') navStack.pop();
+  pf.fromRun = false; go('proofreport', { noload:true }); renderProofReport(a);
+}
+
+function renderProofRun(a){
+  pf.a = a; pf.fromRun = true;
+  const plan = a.plan, draft = pfLoadDraft(a.id) || {};
+  $('pfRunTitle').textContent = `${a.skill} · ${spLevelName(a.level)}`;
+  const kd = draft.k || [], rd = draft.r || [];
+  $('pfRunBody').innerHTML = `
+    <div class="chips" style="flex-wrap:wrap; margin-bottom:6px;">${plan.competencies.map(c => `<span class="pf-pill">${esc(c.name)}</span>`).join('')}</div>
+    <p class="sp-note" style="margin-top:0;">Not timed. Your answers are saved on this device as you type. Answer in your own words. Your results are only as strong as the evidence you show.</p>
+    <div class="card"><div class="card-head"><h3>Part 1: Knowledge</h3></div>
+      ${plan.knowledge.map((q, qi) => `<div class="quiz-q"><div class="pf-qn">${qi + 1}. ${esc(q.question)}</div>
+        ${q.options.map((o, oi) => `<label class="quiz-opt"><input type="radio" name="pfk_${qi}" value="${oi}" ${kd[qi] === oi ? 'checked' : ''}><span>${esc(o)}</span></label>`).join('')}</div>`).join('')}</div>
+    <div class="card"><div class="card-head"><h3>Part 2: Explain your thinking</h3></div>
+      ${plan.reasoning.map((r, ri) => `<div style="margin-bottom:14px;"><div class="pf-qn">${esc(r.prompt)}</div>
+        <textarea class="pf-ta" data-pfr="${ri}" maxlength="1500" placeholder="Write your answer…">${esc(rd[ri] || '')}</textarea></div>`).join('')}</div>
+    <div class="card"><div class="card-head"><h3>Part 3: Practical task</h3></div>
+      <p style="font-size:14.5px; line-height:1.55; white-space:pre-wrap;">${esc(plan.practical.brief)}</p>
+      <p class="muted" style="margin-top:8px;"><b>Submit:</b> ${esc(plan.practical.deliverable)}</p>
+      <p class="muted" style="margin:12px 0 4px;">You will be marked on:</p>
+      <ul class="pf-rub">${plan.practical.rubric.map(r => `<li><b>${esc(r.criterion)}.</b> ${esc(r.description)}</li>`).join('')}</ul>
+      <textarea class="pf-ta" id="pfPractical" rows="10" maxlength="6000" placeholder="Write or paste your work here…">${esc(draft.p || '')}</textarea></div>
+    <button class="btn btn-lime btn-block" data-action="pfSubmit" style="padding:15px;">Submit for review</button>
+    <p class="sp-note">Reviewing can take up to a minute. Please don't close the app while it works.</p>`;
+  const save = () => pfSaveDraft(a.id, pfCollect());
+  $('pfRunBody').addEventListener('input', save);
+  $('pfRunBody').addEventListener('change', save);
+}
+function pfCollect(){
+  const a = pf.a; if (!a || !a.plan) return {};
+  return {
+    k: a.plan.knowledge.map((_, i) => { const c = document.querySelector(`input[name="pfk_${i}"]:checked`); return c ? parseInt(c.value, 10) : -1; }),
+    r: a.plan.reasoning.map((_, i) => (document.querySelector(`[data-pfr="${i}"]`) || {}).value || ''),
+    p: ($('pfPractical') || {}).value || '',
+  };
+}
+async function pfSubmit(btn){
+  const a = pf.a; if (!a || pf.busy) return;
+  const d = pfCollect();
+  const missing = [];
+  if (d.k.some(x => x < 0)) missing.push('some knowledge questions');
+  if (d.r.some(t => t.trim().length < 20)) missing.push('a short written answer');
+  if (d.p.trim().length < 60) missing.push('the practical task');
+  if (missing.length && !confirm(`You haven't completed ${missing.join(', ')}. Unanswered parts score zero. Submit anyway?`)) return;
+  pf.busy = true; const label = btn.textContent; btn.disabled = true; btn.textContent = 'Reviewing your evidence…';
+  try{
+    const r = await api.pfSubmit(a.id, { knowledge:d.k, reasoning:d.r, practical:d.p });
+    pfClearDraft(a.id);
+    showProofReport(r);
+  }catch(ex){ toast(ex.message); btn.disabled = false; btn.textContent = label; }
+  finally{ pf.busy = false; }
+}
+
+function renderProofReport(a){
+  pf.a = a; const r = a.report || {}, L = r.layers || {}, cred = a.credential;
+  const out = a.outcome;
+  const stdLine = `Standard: ${r.standard ? r.standard.overall : 70} overall and at least ${r.standard ? r.standard.each_layer : 50} in each of knowledge, reasoning and practical.`;
+  const bar = (name, pct, note) => `<div class="pf-bar"><div class="t"><b style="font-weight:600;">${esc(name)}</b><span>${pct}%${note ? ' · ' + esc(note) : ''}</span></div><i><b style="width:${pct}%"></b></i></div>`;
+  let actions = '';
+  if (out === 'meets' && !(cred && cred.status === 'active')){
+    actions = `<div class="card"><div class="card-head"><h3>Get your IMOWE certificate</h3></div>
+      <p class="muted" style="margin-bottom:10px;">Your name, skill, level and date will be visible to anyone who has your certificate ID or QR code. You can withdraw it at any time.</p>
+      <button class="btn btn-lime btn-block" data-action="pfClaimCert">Claim my certificate</button></div>`;
+  } else if (cred){
+    actions = `<div class="card"><div class="card-head"><h3>Your certificate</h3></div><p class="muted" style="margin-bottom:10px;">${cred.status === 'active' ? 'Issued ' + esc(pfDate(cred.issued_at)) + '. ID ' + esc(cred.code) : 'This certificate was withdrawn.'}</p>
+      <button class="btn btn-lime btn-block" data-action="pfCert" data-arg="${esc(cred.code)}">View certificate</button></div>`;
+  }
+  if (out !== 'meets'){
+    actions += `<div class="card"><div class="card-head"><h3>Next steps</h3></div>
+      <p class="muted" style="margin-bottom:10px;">Work on the areas below, then try again with a fresh assessment. You can retake as many times as you like.</p>
+      <button class="btn btn-lime btn-block" data-action="pfRetake">Retake the assessment</button></div>`;
+  }
+  actions += a.appealed ? `<div class="card"><strong>Review requested</strong><p class="muted" style="margin-top:4px;">Your request has been recorded${a.appeal_note ? ': "' + esc(a.appeal_note) + '"' : ''}.</p></div>`
+    : `<div class="card"><div class="card-head"><h3>Disagree with this result?</h3></div><p class="muted">AI marking can be wrong. Tell us why you think so and we will record a request for human review.</p>
+        <textarea class="pf-ta" id="pfAppealText" rows="3" maxlength="1000" placeholder="What do you think was missed?"></textarea>
+        <button class="btn btn-ghost btn-block" data-action="pfAppeal" style="margin-top:8px;">Request a review</button></div>`;
+
+  $('pfReportBody').innerHTML = `
+    <div class="pf-banner ${esc(out)}"><small>${esc(a.skill)} · ${esc(spLevelName(a.level))}</small><strong>${esc(PF_OUTCOME[out] || '')}</strong>
+      <p>Overall ${a.overall} / 100. ${esc(stdLine)}</p></div>
+    ${r.cert_claim_note ? `<p class="sp-note">${esc(r.cert_claim_note)}</p>` : ''}
+    <div class="card"><div class="card-head"><h3>Evidence by layer</h3></div>
+      ${bar('Knowledge', L.knowledge || 0, 'weight 30%')}${bar('Reasoning', L.reasoning || 0, 'weight 30%')}${bar('Practical', L.practical || 0, 'weight 40%')}</div>
+    <div class="card"><div class="card-head"><h3>Competencies</h3></div>
+      ${(r.competencies || []).map(c => bar(c.name, c.percent, c.rating)).join('') || '<p class="muted">No competency data.</p>'}</div>
+    ${(r.strengths || []).length ? `<div class="card"><div class="card-head"><h3>Strengths</h3></div><ul class="sp-list">${r.strengths.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}
+    ${(r.development || []).length ? `<div class="card"><div class="card-head"><h3>To develop</h3></div><ul class="sp-list">${r.development.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}
+    ${actions}
+    <div class="card"><div class="card-head"><h3>See the evidence</h3></div>
+      <details class="chap"><summary><span class="t">Knowledge answers</span>${ic('chev', 16)}</summary><div class="cb">
+        ${(r.knowledge || []).map((q, i) => `<div class="pf-ev"><b>${i + 1}. ${esc(q.question)}</b><br>Your answer: ${q.selected_index === null ? 'none' : esc(q.options[q.selected_index])} ${q.correct ? '✓' : '✕'}
+          ${q.correct ? '' : `<br>Correct: ${esc(q.options[q.correct_index])}`}${q.why ? `<br><span class="muted">${esc(q.why)}</span>` : ''}</div>`).join('')}</div></details>
+      <details class="chap"><summary><span class="t">Reasoning answers</span>${ic('chev', 16)}</summary><div class="cb">
+        ${(r.reasoning || []).map(x => `<div class="pf-ev"><b>${esc(x.prompt)}</b> <span class="pf-pill">${x.score}/${x.max}</span>
+          ${x.answer ? `<q>${esc(x.answer)}</q>` : '<br><span class="muted">No answer.</span>'}${x.evidence ? `<span class="muted">Evidence used: "${esc(x.evidence)}"</span><br>` : ''}${esc(x.feedback)}</div>`).join('')}</div></details>
+      <details class="chap"><summary><span class="t">Practical task</span>${ic('chev', 16)}</summary><div class="cb">
+        ${r.practical && r.practical.answer ? `<div class="pf-ev"><b>Your submission</b><q>${esc(r.practical.answer)}</q></div>` : '<div class="pf-ev muted">Nothing was submitted.</div>'}
+        ${((r.practical || {}).criteria || []).map(c => `<div class="pf-ev"><b>${esc(c.criterion)}</b> <span class="pf-pill">${c.score}/${c.max}</span><br><span class="muted">${esc(c.description)}</span>
+          ${c.evidence ? `<br><span class="muted">Evidence used: "${esc(c.evidence)}"</span>` : ''}<br>${esc(c.feedback)}</div>`).join('')}</div></details></div>
+    <div class="card"><div class="card-head"><h3>About this result</h3></div>
+      <p class="muted" style="line-height:1.55;">${esc(r.limitations || '')}</p>
+      <p class="muted" style="line-height:1.55; margin-top:8px;"><b>Conditions:</b> ${esc(r.conditions || '')} Rubric version ${esc(a.rubric_version)}.</p></div>`;
+}
+async function pfClaim(btn){
+  const a = pf.a; if (!a) return;
+  const label = btn.textContent; btn.disabled = true; btn.textContent = 'Issuing…';
+  try{ const r = await api.pfClaim(a.id); renderProofReport(r); toast('Certificate issued.'); if (r.credential) openCert(r.credential.code); }
+  catch(ex){ btn.disabled = false; btn.textContent = label; toast(ex.message); }
+}
+async function pfRetake(btn){
+  const a = pf.a; if (!a) return;
+  const label = btn.textContent; btn.disabled = true; btn.textContent = 'Preparing a fresh assessment…';
+  try{
+    const n = await api.pfCreate({ skill:a.skill, level:a.level, cert_claim:a.cert_claim || null });
+    if (navStack[navStack.length - 1] === 'proofreport') navStack.pop();
+    showProofRun(n);
+  }catch(ex){ btn.disabled = false; btn.textContent = label; toast(ex.message); }
+}
+async function pfAppeal(btn){
+  const a = pf.a, t = ($('pfAppealText').value || '').trim();
+  if (!a) return;
+  if (t.length < 5){ toast('Please tell us a little more.'); return; }
+  btn.disabled = true;
+  try{ renderProofReport(await api.pfAppeal(a.id, t)); toast('Review request recorded.'); }
+  catch(ex){ btn.disabled = false; toast(ex.message); }
+}
+
+/* certificate */
+async function openCert(code){
+  go('cert', { noload:true });
+  $('certBody').innerHTML = spLoading('Loading…');
+  try{
+    const creds = await api.pfCreds();
+    const c = creds.find(x => x.code === code);
+    if (!c) throw new Error('Certificate not found.');
+    pf.cert = c; renderCert(c);
+  }catch(ex){ $('certBody').innerHTML = `<div class="empty"><h3>Couldn't open this</h3>${esc(ex.message || '')}</div>`; }
+}
+function renderCert(c){
+  const url = pfVerifyUrl(c.code), active = c.status === 'active';
+  $('certBody').innerHTML = `
+    <div class="cert-card" id="certPrint">
+      <img class="lg" src="logo-icon.png" alt=""><div class="ck">IMOWE</div>
+      <h3>Competency Certificate</h3>
+      <div class="cm">This certifies that</div>
+      <div class="nm">${esc(c.holder_name)}</div>
+      <div class="cm">demonstrated competencies in</div>
+      <div class="sk">${esc(c.skill)} · ${esc(spLevelName(c.level))}</div>
+      ${(c.competencies || []).length ? `<div class="cm">${c.competencies.map(esc).join(' · ')}</div>` : ''}
+      <div class="meta"><div>Issued<b>${esc(pfDate(c.issued_at))}</b>Certificate ID<b>${esc(c.code)}</b>Rubric version<b>${esc(c.rubric_version)}</b></div>
+        <img src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=0&data=${encodeURIComponent(url)}" alt="QR code to verify this certificate" width="96" height="96" onerror="this.style.display='none'"></div>
+      <div class="fine">Issued under an IMOWE assessment of written evidence. This is an IMOWE competency certificate, not an academic or professional qualification. Verify at the link or QR code. Status: ${active ? 'Active' : 'Withdrawn'}.</div>
+      ${active ? '' : '<div class="stamp">WITHDRAWN</div>'}
+    </div>
+    ${active ? `<div class="card"><div class="card-head"><h3>Share it</h3></div>
+      <p class="muted" style="word-break:break-all; margin-bottom:10px;">${esc(url)}</p>
+      <button class="btn btn-lime btn-block" data-action="pfShare">Share verification link</button>
+      <button class="btn btn-ghost btn-block" data-action="pfCopyLink" style="margin-top:8px;">Copy link</button>
+      <button class="btn btn-ghost btn-block" data-action="pfPrint" style="margin-top:8px;">Print or save as PDF</button></div>
+      <div class="card"><div class="card-head"><h3>Privacy</h3></div><p class="muted" style="margin-bottom:10px;">Anyone with this ID can see your name, skill, level and date. No scores or answers are shown. You can withdraw it at any time.</p>
+      <button class="btn btn-ghost btn-block" data-action="pfRevoke">Withdraw this certificate</button></div>` : '<p class="sp-note">This certificate was withdrawn and no longer verifies as valid.</p>'}`;
+}
+async function pfCopyLink(){
+  const c = pf.cert; if (!c) return;
+  try{ await navigator.clipboard.writeText(pfVerifyUrl(c.code)); toast('Link copied.'); }catch{ toast(`Certificate ID: ${c.code}`); }
+}
+async function pfShare(){
+  const c = pf.cert; if (!c) return;
+  const data = { title:'My IMOWE certificate', text:`${c.skill} (${spLevelName(c.level)}) competency certificate`, url:pfVerifyUrl(c.code) };
+  if (navigator.share){ try{ await navigator.share(data); return; }catch(e){ if (e && e.name === 'AbortError') return; } }
+  pfCopyLink();
+}
+async function pfRevoke(btn){
+  const c = pf.cert; if (!c) return;
+  if (!confirm('Withdraw this certificate? Anyone checking it will see it as withdrawn. This cannot be undone.')) return;
+  btn.disabled = true;
+  try{ pf.cert = Object.assign(c, await api.pfRevoke(c.code)); renderCert(pf.cert); toast('Certificate withdrawn.'); }
+  catch(ex){ btn.disabled = false; toast(ex.message); }
+}
+
+/* public verification (works without logging in) */
+function loadVerifyScreen(){}
+async function runVerify(code){
+  code = (code || '').trim().toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 24);
+  const box = $('verifyResult');
+  if (!code){ box.innerHTML = ''; return; }
+  $('verifyCode').value = code;
+  box.innerHTML = spLoading('Checking…');
+  try{
+    const r = await api.pfVerify(code);
+    if (!r.found){ box.innerHTML = `<div class="vf-res bad"><div class="vf-head">${ic('check', 22)} Not found</div><p class="muted">${esc(r.message)}</p></div>`; return; }
+    const ok = r.status === 'active';
+    box.innerHTML = `<div class="vf-res ${ok ? 'ok' : 'bad'}"><div class="vf-head">${ic(ok ? 'check' : 'back', 22)} ${ok ? 'Valid IMOWE certificate' : 'Certificate withdrawn'}</div>
+      <div class="vf-row"><span>Holder</span><b>${esc(r.holder_name)}</b></div>
+      <div class="vf-row"><span>Skill</span><b>${esc(r.skill)}</b></div>
+      <div class="vf-row"><span>Level</span><b>${esc(spLevelName(r.level))}</b></div>
+      <div class="vf-row"><span>Issued</span><b>${esc(pfDate(r.issued_at))}</b></div>
+      ${r.revoked_at ? `<div class="vf-row"><span>Withdrawn</span><b>${esc(pfDate(r.revoked_at))}</b></div>` : ''}
+      <div class="vf-row"><span>Rubric version</span><b>${esc(r.rubric_version)}</b></div>
+      ${(r.competencies || []).length ? `<div class="vf-row"><span>Competencies</span><b>${r.competencies.map(esc).join(', ')}</b></div>` : ''}
+      <div class="vf-row"><span>Certificate ID</span><b>${esc(r.code)}</b></div>
+      <p class="sp-note">${esc(r.statement)}</p></div>`;
+  }catch(ex){ box.innerHTML = `<div class="vf-res bad"><p class="muted">${esc(ex.message || 'Could not check this right now.')}</p></div>`; }
+}
+$('verifyForm').addEventListener('submit', (e) => { e.preventDefault(); runVerify($('verifyCode').value); });
+
+/* =========================================================
    INIT
    ========================================================= */
 (async function init(){
@@ -4385,6 +4785,12 @@ async function spComplete(btn){
     resetToken = rt;
     history.replaceState(null, '', location.pathname + location.hash);  // keep the token out of the address bar
     go('landing'); openAuth('reset');
+    return;
+  }
+  const vm = (location.hash || '').match(/^#verify=([A-Za-z0-9-]{1,24})$/);
+  if (vm){
+    if (getToken()) await refreshUser();
+    showScreen('verify'); runVerify(vm[1]);
     return;
   }
   const qs = new URLSearchParams(location.search);
