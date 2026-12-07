@@ -97,9 +97,21 @@ def _cred_out(c: models.ProofCredential) -> dict:
 def _summary(a: models.ProofAssessment, cred) -> dict:
     return {"id": a.id, "skill": a.skill, "level": a.level, "status": a.status, "overall": a.overall,
             "outcome": a.outcome, "outcome_text": OUTCOME_TEXT.get(a.outcome or "", ""),
-            "created_at": a.created_at, "submitted_at": a.submitted_at,
+            "created_at": a.created_at, "submitted_at": a.submitted_at, "employer": bool(a.org_invite_id),
             "credential_code": cred.code if cred and cred.status == "active" else None,
             "appealed": bool(a.appealed_at)}
+
+
+def _org_info(db: Session, a: models.ProofAssessment):
+    if not a.org_invite_id:
+        return None
+    inv = db.query(models.OrgInvite).filter(models.OrgInvite.id == a.org_invite_id).first()
+    if not inv:
+        return None
+    job = db.query(models.OrgAssessment).filter(models.OrgAssessment.id == inv.assessment_id).first()
+    org = db.query(models.Organisation).filter(models.Organisation.id == job.org_id).first() if job else None
+    return {"invite_token": inv.token, "org_name": org.name if org else "the employer",
+            "role": job.title if job else "", "shared": bool(inv.shared)}
 
 
 def _public_plan(plan: dict) -> dict:
@@ -187,7 +199,8 @@ def create_assessment(payload: CreateIn, db: Session = Depends(get_db),
     open_one = (
         db.query(models.ProofAssessment)
         .filter(models.ProofAssessment.user_id == current_user.id, models.ProofAssessment.status == "in_progress",
-                models.ProofAssessment.skill.ilike(skill), models.ProofAssessment.level == level)
+                models.ProofAssessment.skill.ilike(skill), models.ProofAssessment.level == level,
+                models.ProofAssessment.org_invite_id.is_(None))
         .first()
     )
     if open_one:
@@ -234,7 +247,8 @@ def _detail(db: Session, a: models.ProofAssessment) -> dict:
     plan = _json(a.plan, {})
     cred = _credential_for(db, a.id)
     out = {**_summary(a, cred), "rubric_version": a.rubric_version, "cert_claim": a.cert_claim,
-           "plan": _public_plan(plan) if plan else None, "report": None, "credential": None}
+           "plan": _public_plan(plan) if plan else None, "report": None, "credential": None,
+           "org": _org_info(db, a)}
     if a.status == "evaluated":
         out["report"] = _json(a.report, None)
         out["appeal_note"] = a.appeal_note
@@ -275,7 +289,20 @@ def submit_assessment(aid: str, payload: SubmitIn, db: Session = Depends(get_db)
         raise HTTPException(status_code=400, detail="Answer at least one part before submitting.")
     if not skillproof_ai.is_configured():
         raise HTTPException(status_code=503, detail="Assessments aren't available right now.")
-    entitlements.ensure_allowed(db, current_user.id)
+    payer_id = current_user.id  # employer assessments are paid for by the employer, not the applicant
+    invite = None
+    if a.org_invite_id:
+        invite = db.query(models.OrgInvite).filter(models.OrgInvite.id == a.org_invite_id).first()
+        job = db.query(models.OrgAssessment).filter(models.OrgAssessment.id == invite.assessment_id).first() if invite else None
+        org = db.query(models.Organisation).filter(models.Organisation.id == job.org_id).first() if job else None
+        if org:
+            payer_id = org.owner_id
+    try:
+        entitlements.ensure_allowed(db, payer_id)
+    except HTTPException:
+        if payer_id == current_user.id:
+            raise
+        raise HTTPException(status_code=503, detail="This employer assessment can't be marked right now. Your answers are saved on this device. Please try again later or contact the employer.")
 
     # Empty or one-word written answers score zero without asking the model.
     substantive_r = [len(t) >= 20 for t in reasoning]
@@ -327,8 +354,11 @@ def submit_assessment(aid: str, payload: SubmitIn, db: Session = Depends(get_db)
     a.overall, a.outcome = res["overall"], res["outcome"]
     a.status, a.submitted_at = "evaluated", datetime.utcnow()
     db.commit()
+    if invite:
+        invite.status, invite.submitted_at = "submitted", a.submitted_at
+        db.commit()
     if ai:
-        entitlements.add_usage(db, current_user.id, entitlements.COST["proof_submit"])
+        entitlements.add_usage(db, payer_id, entitlements.COST["proof_submit"])
     return _detail(db, a)
 
 
@@ -362,6 +392,8 @@ def _new_code(db: Session) -> str:
 @router.post("/assessments/{aid}/credential")
 def claim_credential(aid: str, db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
     a = _get_mine(db, aid, current_user.id)
+    if a.org_invite_id:
+        raise HTTPException(status_code=400, detail="IMOWE certificates are issued for IMOWE skill assessments, not employer assessments.")
     if a.status != "evaluated" or a.outcome != "meets":
         raise HTTPException(status_code=400, detail="A certificate is only issued when the standard is met.")
     existing = _credential_for(db, a.id)
