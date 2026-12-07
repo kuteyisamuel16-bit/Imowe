@@ -29,10 +29,26 @@ TRIAL_DAYS = 7
 USAGE_MONTH_DAYS = 30
 HOUR = 3600
 
+# Academic Learning semester plans. Ids stay the same in the database; only the names changed.
+# ALLOWANCES ARE PLACEHOLDERS: the pricing document says to set them after measuring real cost.
 PLANS = {
-    "basic":    {"name": "Basic",    "price": 20, "hours": 20},
-    "standard": {"name": "Standard", "price": 30, "hours": 50},
-    "full":     {"name": "Full",     "price": 50, "hours": None},
+    "basic":    {"name": "Student Basic",   "price": 20, "hours": 20},
+    "standard": {"name": "Student Plus",    "price": 30, "hours": 50},
+    "full":     {"name": "Student Premium", "price": 50, "hours": 100},   # largest allowance, never "unlimited"
+}
+
+# SkillPath course price depends on level only. It never changes the AI allowance.
+COURSE_PRICES = {"beginner": 15, "intermediate": 50, "advanced": 130}
+COURSE_LABEL = {"beginner": "Short course", "intermediate": "Intermediate course", "advanced": "Advanced course"}
+LEARNER = {"name": "SkillPath learner", "hours": 10}   # same baseline for every course level (placeholder)
+COURSE_ACCESS_DAYS = 180                               # placeholder access period after buying a course
+
+# Top-up credit packs. 1 credit = 1 minute of use. Prices are placeholders; they never expire.
+CREDIT_SECONDS = 60
+PACKS = {
+    "credits_100":  {"name": "100 credits",  "credits": 100,  "price": 5},
+    "credits_300":  {"name": "300 credits",  "credits": 300,  "price": 12},
+    "credits_1000": {"name": "1,000 credits", "credits": 1000, "price": 35},
 }
 TRIAL = {"name": "Free trial", "hours": 10}
 
@@ -64,7 +80,12 @@ def get_subscription(db: Session, user_id: str) -> models.Subscription:
 
 
 def limit_seconds(sub: models.Subscription) -> int | None:
-    hours = TRIAL["hours"] if sub.plan == "trial" else PLANS.get(sub.plan, {}).get("hours")
+    if sub.plan == "trial":
+        hours = TRIAL["hours"]
+    elif sub.plan == "learner":
+        hours = LEARNER["hours"]
+    else:
+        hours = PLANS.get(sub.plan, {}).get("hours")
     return None if hours is None else int(hours * HOUR)
 
 
@@ -78,10 +99,24 @@ def window_start(sub: models.Subscription, now: datetime) -> datetime:
 def used_seconds(db: Session, user_id: str, since: datetime) -> int:
     total = (
         db.query(func.coalesce(func.sum(models.UsageEvent.seconds), 0))
-        .filter(models.UsageEvent.user_id == user_id, models.UsageEvent.created_at >= since)
+        .filter(models.UsageEvent.user_id == user_id, models.UsageEvent.created_at >= since,
+                models.UsageEvent.paid.is_(False))
         .scalar()
     )
     return int(total or 0)
+
+
+def credit_balance(db: Session, user_id: str) -> int:
+    """Purchased credits left (whole credits)."""
+    g = db.query(func.coalesce(func.sum(models.CreditGrant.credits), 0)).filter(models.CreditGrant.user_id == user_id).scalar() or 0
+    u = db.query(func.coalesce(func.sum(models.UsageEvent.seconds), 0)).filter(
+        models.UsageEvent.user_id == user_id, models.UsageEvent.paid.is_(True)).scalar() or 0
+    return max(0, int(g) - int(-(-int(u) // CREDIT_SECONDS)))
+
+
+def _allowance_left(db: Session, user_id: str, sub: models.Subscription, now: datetime) -> bool:
+    lim = limit_seconds(sub)
+    return lim is None or used_seconds(db, user_id, window_start(sub, now)) < lim
 
 
 def snapshot(db: Session, user_id: str) -> dict:
@@ -100,14 +135,21 @@ def snapshot(db: Session, user_id: str) -> dict:
         "used_hours": round(used / HOUR, 1),
         "limit_hours": None if lim is None else round(lim / HOUR, 1),
         "resets_at": None if (lim is None or sub.plan == "trial") else ws + timedelta(days=USAGE_MONTH_DAYS),
+        "credits": credit_balance(db, user_id),
         "enforced": enforced(),
+        "packs": [{"id": k, **v} for k, v in PACKS.items()],
+        "costs": {k: round(v / CREDIT_SECONDS, 1) for k, v in COST.items() if v},
     }
 
 
 def add_usage(db: Session, user_id: str, seconds: int) -> None:
     if seconds <= 0:
         return
-    db.add(models.UsageEvent(user_id=user_id, seconds=int(seconds)))
+    sub = get_subscription(db, user_id)
+    now = datetime.utcnow()
+    # Included allowance first; once it is used up, spend purchased credits instead.
+    paid = enforced() and not _allowance_left(db, user_id, sub, now) and credit_balance(db, user_id) > 0
+    db.add(models.UsageEvent(user_id=user_id, seconds=int(seconds), paid=paid))
     db.commit()
 
 
@@ -123,12 +165,17 @@ def ensure_allowed(db: Session, user_id: str) -> None:
             "msg": "Your free trial has ended. Choose a plan to keep learning." if sub.plan == "trial"
                    else "Your plan has ended. Renew to keep using IMOWE.",
         })
-    lim = limit_seconds(sub)
-    if lim is not None and used_seconds(db, user_id, window_start(sub, now)) >= lim:
+    if not _allowance_left(db, user_id, sub, now) and credit_balance(db, user_id) <= 0:
         raise HTTPException(status_code=402, detail={
             "code": "usage_limit",
-            "msg": "You've used all your hours for now. Upgrade your plan or wait for your hours to reset.",
+            "msg": "You've used your included AI allowance. Wait for it to reset or buy top-up credits. Your work is saved.",
         })
+
+
+def has_course(db: Session, user_id: str, course_id: str) -> bool:
+    return db.query(models.Payment.id).filter(
+        models.Payment.user_id == user_id, models.Payment.kind == "course",
+        models.Payment.ref == course_id, models.Payment.status == "paid").first() is not None
 
 
 def gate(kind: str):

@@ -451,6 +451,8 @@ class Payment(Base):
     plan = Column(String(20), nullable=False)
     amount = Column(Integer, nullable=False)                     # whole US dollars
     currency = Column(String(8), nullable=False, default="USD")
+    kind = Column(String(12), nullable=False, default="semester")   # semester | course | credits
+    ref = Column(String(40), nullable=True)                         # course id, or credit pack id
     tx_ref = Column(String(80), unique=True, nullable=False, index=True)
     provider_txn_id = Column(String(40), nullable=True)
     status = Column(String(12), nullable=False, default="pending")  # pending | paid | failed
@@ -465,7 +467,19 @@ class UsageEvent(Base):
     id = Column(Integer, primary_key=True, autoincrement=True)
     user_id = Column(String(36), nullable=False, index=True)
     seconds = Column(Integer, nullable=False)
+    paid = Column(Boolean, nullable=False, default=False)   # True = taken from purchased top-up credits
     created_at = Column(DateTime, default=datetime.utcnow, index=True)
+
+
+class CreditGrant(Base):
+    """Top-up credits bought by a learner (1 credit = 60 seconds of use). They do not expire."""
+    __tablename__ = "credit_grants"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    user_id = Column(String(36), nullable=False, index=True)
+    credits = Column(Integer, nullable=False)
+    payment_id = Column(String(36), unique=True, nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow)
 
 
 class MeetingMessage(Base):

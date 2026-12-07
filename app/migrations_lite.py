@@ -16,6 +16,9 @@ STATEMENTS = [
     "ALTER TABLE ai_interactions ADD COLUMN IF NOT EXISTS material_id UUID REFERENCES materials(id)",
     "ALTER TABLE ai_interactions ADD COLUMN IF NOT EXISTS thread_id UUID REFERENCES chat_threads(id)",
     "ALTER TABLE quiz_questions ADD COLUMN IF NOT EXISTS topic VARCHAR(150)",
+    "ALTER TABLE payments ADD COLUMN IF NOT EXISTS kind VARCHAR(12) NOT NULL DEFAULT 'semester'",
+    "ALTER TABLE payments ADD COLUMN IF NOT EXISTS ref VARCHAR(40)",
+    "ALTER TABLE usage_events ADD COLUMN IF NOT EXISTS paid BOOLEAN NOT NULL DEFAULT FALSE",
     "ALTER TABLE sp_assessments ADD COLUMN IF NOT EXISTS org_invite_id VARCHAR(36)",
 ]
 
