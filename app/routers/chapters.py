@@ -3,7 +3,7 @@ app/routers/chapters.py - chapter-by-chapter summaries of one long material.
 
 Long documents are split where the document itself changes chapter (lines like "Chapter 3",
 "Unit 2", "4.1 Introduction"); if it has no clear headings it is cut into equal parts.
-Gemini then summarises a few sections at a time (in parallel), and the result is saved.
+Grok then summarises a few sections at a time (in parallel), and the result is saved.
 """
 import json
 import logging
@@ -29,8 +29,8 @@ MIN_CHARS = 6000          # shorter than this and a normal read-through is easie
 MAX_SECTIONS = 12
 MIN_SECTION = 800         # a "chapter" shorter than this is merged into the one before
 TARGET_PART = 8000        # size of each part when there are no headings
-PROMPT_CAP = 6000         # most text of one section sent to Gemini (start + end are kept)
-BATCH = 4                 # sections per Gemini call
+PROMPT_CAP = 6000         # most text of one section sent to Grok (start + end are kept)
+BATCH = 4                 # sections per Grok call
 
 HEADING = re.compile(
     r"^\s*(?:(?i:chapter|unit|module|lesson|part|topic|week)\s+(?:\d+|[ivxlc]+)\b[^\n]{0,90}"
@@ -138,7 +138,7 @@ def generate_chapters(
     current_user: models.User = Depends(get_current_user),
 ):
     if not study_ai.is_configured():
-        raise HTTPException(status_code=503, detail="Summaries aren't configured yet - GEMINI_API_KEY is missing.")
+        raise HTTPException(status_code=503, detail="Summaries aren't configured yet - XAI_API_KEY is missing.")
     material = _get_material(db, current_user, study_space_id, material_id)
     text = (material.extracted_text or "").strip()
     if len(text) < MIN_CHARS:

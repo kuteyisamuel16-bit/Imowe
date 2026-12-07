@@ -20,7 +20,7 @@ from app import entitlements
 
 router = APIRouter(prefix="/study-spaces/{study_space_id}", tags=["study-tools"])
 
-MAX_AI_CHARS = 30000  # how much course text is sent to Gemini in one go
+MAX_AI_CHARS = 30000  # how much course text is sent to Grok in one go
 
 
 def _get_owned_study_space(study_space_id: str, db: Session, user: models.User) -> models.StudySpace:
@@ -46,7 +46,7 @@ def _fingerprint(db: Session, study_space_id: str) -> str:
 
 
 def _gather_course_text(db: Session, study_space_id: str) -> tuple[str, list[str]]:
-    """Course text for Gemini, split fairly between materials, plus their topics."""
+    """Course text for Grok, split fairly between materials, plus their topics."""
     materials = (
         db.query(models.Material)
         .filter(models.Material.study_space_id == study_space_id, models.Material.extracted_text.isnot(None))
@@ -99,7 +99,7 @@ def generate_summary(
     current_user: models.User = Depends(get_current_user),
 ):
     if not study_ai.is_configured():
-        raise HTTPException(status_code=503, detail="Summaries aren't configured yet - GEMINI_API_KEY is missing.")
+        raise HTTPException(status_code=503, detail="Summaries aren't configured yet - XAI_API_KEY is missing.")
     space = _get_owned_study_space(study_space_id, db, current_user)
 
     text, topics = _gather_course_text(db, space.id)
@@ -157,7 +157,7 @@ def generate_flashcards(
 ):
     """Replaces this course's deck with a fresh one (review progress on the old cards resets)."""
     if not study_ai.is_configured():
-        raise HTTPException(status_code=503, detail="Flashcards aren't configured yet - GEMINI_API_KEY is missing.")
+        raise HTTPException(status_code=503, detail="Flashcards aren't configured yet - XAI_API_KEY is missing.")
     space = _get_owned_study_space(study_space_id, db, current_user)
 
     text, topics = _gather_course_text(db, space.id)
@@ -176,7 +176,7 @@ def generate_flashcards(
     now = datetime.utcnow()
     cards = []
     for i, g in enumerate(generated):
-        # created_at is staggered by a microsecond so the deck keeps Gemini's order
+        # created_at is staggered by a microsecond so the deck keeps Grok's order
         card = models.Flashcard(
             user_id=current_user.id,
             study_space_id=space.id,

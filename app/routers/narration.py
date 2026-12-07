@@ -71,7 +71,7 @@ async def speak_material_summary(
     current_user: models.User = Depends(get_current_user),
 ):
     """
-    Summarizes a material (with examples where useful) via Gemini, then
+    Summarizes a material (with examples where useful) via Grok, then
     reads THAT aloud - not a word-for-word reading of the source text.
     """
     material = (

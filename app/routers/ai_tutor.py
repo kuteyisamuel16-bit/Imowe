@@ -7,12 +7,10 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
-from google import genai
-from google.genai import types
 
 from app.database import get_db, SessionLocal
 from app.deps import get_current_user
-from app import models, schemas, rag, email_service
+from app import models, schemas, rag, email_service, ai
 from app.ratelimit import tutor_limit
 from app.config import settings
 
@@ -22,14 +20,9 @@ from app import entitlements
 
 router = APIRouter(prefix="/ai-tutor", tags=["ai-tutor"])
 
-client = genai.Client(
-    api_key=settings.GEMINI_API_KEY,
-    http_options=types.HttpOptions(timeout=20000),
-) if settings.GEMINI_API_KEY else None
-
-GEMINI_MODEL = "gemini-3.6-flash"
+client = ai.client
 MAX_TITLE_LEN = 48
-# Materials up to this many characters (~7k words) are sent to Gemini in full, so
+# Materials up to this many characters (~7k words) are sent to Grok in full, so
 # "what is this about?" and "summarize it" see the whole document. Longer ones
 # use retrieval (relevant excerpts + a topic overview).
 WHOLE_DOC_CHARS = 30000
@@ -89,7 +82,7 @@ def _make_title(message: str) -> str:
 
 
 def _topics_overview(raw_lists: list[str | None]) -> str:
-    """Merge the JSON topic lists Gemini extracted at upload into one short line."""
+    """Merge the JSON topic lists Grok extracted at upload into one short line."""
     seen: dict[str, None] = {}
     for raw in raw_lists:
         if not raw:
@@ -263,7 +256,7 @@ def _build_context(payload, db, current_user):
     """
     Resolves (or lazily creates) the ChatThread this message belongs to,
     retrieves the most relevant chunks of the student's materials (Course
-    Memory), builds the Gemini system prompt + recent contents, and saves the
+    Memory), builds the Grok system prompt + recent contents, and saves the
     user's message.
 
     Returns (thread_id, system_prompt, contents, sources) - plain strings and
@@ -405,23 +398,20 @@ def _build_context(payload, db, current_user):
             )
 
     contents = [
-        types.Content(
-            role=("user" if m.role == "user" else "model"),
-            parts=[types.Part(text=m.content)],
-        )
+        {"role": ("user" if m.role == "user" else "assistant"), "content": m.content}
         for m in history
     ]
     return thread_id, system_prompt, contents, sources
 
 
-def _raise_for_gemini_error(e: Exception):
-    if "RESOURCE_EXHAUSTED" in str(e) or "429" in str(e):
-        logger.warning("Gemini daily quota exceeded")
+def _raise_for_ai_error(e: Exception):
+    if getattr(e, "status_code", None) == 429 or "429" in str(e):
+        logger.warning("Grok daily quota exceeded")
         raise HTTPException(
             status_code=429,
-            detail="AI Tutor has hit its daily usage limit. Please try again later, or ask the app owner to upgrade the Gemini API plan.",
+            detail="AI Tutor has hit its daily usage limit. Please try again later, or ask the app owner to check the Grok (xAI) usage limits.",
         )
-    logger.exception("Gemini call failed")
+    logger.exception("Grok call failed")
     raise HTTPException(status_code=502, detail=f"AI Tutor request failed: {e}")
 
 
@@ -432,7 +422,7 @@ async def chat(
     current_user: models.User = Depends(get_current_user),
 ):
     if not client:
-        raise HTTPException(status_code=503, detail="AI Tutor isn't configured yet - GEMINI_API_KEY is missing.")
+        raise HTTPException(status_code=503, detail="AI Tutor isn't configured yet - XAI_API_KEY is missing.")
 
     thread_id, system_prompt, contents, _sources = await run_in_threadpool(
         _build_context, payload, db, current_user
@@ -440,20 +430,15 @@ async def chat(
     user_id = current_user.id
 
     try:
-        response = await asyncio.wait_for(
-            client.aio.models.generate_content(
-                model=GEMINI_MODEL,
-                contents=contents,
-                config=types.GenerateContentConfig(system_instruction=system_prompt, max_output_tokens=900),
-            ),
-            timeout=15,
+        reply_text = await asyncio.wait_for(
+            client.achat(contents, system=system_prompt, max_tokens=900, timeout=15),
+            timeout=20,
         )
-        reply_text = response.text
     except asyncio.TimeoutError:
-        logger.exception("Gemini call timed out after 15s")
-        raise HTTPException(status_code=504, detail="AI Tutor timed out reaching Gemini - check outbound network access from the server.")
+        logger.exception("Grok call timed out after 15s")
+        raise HTTPException(status_code=504, detail="AI Tutor timed out reaching Grok - check outbound network access from the server.")
     except Exception as e:
-        _raise_for_gemini_error(e)
+        _raise_for_ai_error(e)
 
     assistant_msg = models.AIInteraction(
         user_id=user_id,
@@ -474,7 +459,7 @@ async def chat_stream(
     current_user: models.User = Depends(get_current_user),
 ):
     if not client:
-        raise HTTPException(status_code=503, detail="AI Tutor isn't configured yet - GEMINI_API_KEY is missing.")
+        raise HTTPException(status_code=503, detail="AI Tutor isn't configured yet - XAI_API_KEY is missing.")
 
     # Retrieval makes network calls (embeddings), so keep it off the event loop.
     thread_id, system_prompt, contents, sources = await run_in_threadpool(
@@ -489,21 +474,15 @@ async def chat_stream(
 
         full_text = ""
         try:
-            stream = await client.aio.models.generate_content_stream(
-                model=GEMINI_MODEL,
-                contents=contents,
-                config=types.GenerateContentConfig(system_instruction=system_prompt, max_output_tokens=900),
-            )
-            async for chunk in stream:
-                if chunk.text:
-                    full_text += chunk.text
-                    yield f"data: {json.dumps({'delta': chunk.text})}\n\n"
+            async for delta in client.astream(contents, system=system_prompt, max_tokens=900, timeout=30):
+                full_text += delta
+                yield f"data: {json.dumps({'delta': delta})}\n\n"
         except Exception as e:
-            if "RESOURCE_EXHAUSTED" in str(e) or "429" in str(e):
-                logger.warning("Gemini daily quota exceeded")
+            if getattr(e, "status_code", None) == 429 or "429" in str(e):
+                logger.warning("Grok daily quota exceeded")
                 yield f"data: {json.dumps({'error': 'AI Tutor has hit its daily usage limit. Please try again later.'})}\n\n"
             else:
-                logger.exception("Gemini stream failed")
+                logger.exception("Grok stream failed")
                 yield f"data: {json.dumps({'error': str(e)})}\n\n"
             return
 

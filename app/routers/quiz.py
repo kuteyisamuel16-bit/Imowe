@@ -33,7 +33,7 @@ def generate_quiz(
     current_user: models.User = Depends(get_current_user),
 ):
     if not ai.is_configured():
-        raise HTTPException(status_code=503, detail="Quiz generation isn't configured yet - GEMINI_API_KEY is missing.")
+        raise HTTPException(status_code=503, detail="Quiz generation isn't configured yet - XAI_API_KEY is missing.")
 
     study_space = _get_owned_study_space(study_space_id, db, current_user)
 
