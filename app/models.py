@@ -3,7 +3,7 @@ import enum
 from datetime import datetime
 
 from sqlalchemy import (
-    Column, String, Integer, Float, Boolean, ForeignKey, DateTime, Date, Enum, Text, UniqueConstraint
+    Column, String, Integer, Float, Boolean, ForeignKey, DateTime, Date, Enum, Text, UniqueConstraint, LargeBinary
 )
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship
@@ -343,6 +343,22 @@ class VideoLesson(Base):
     message_id = Column(String(36), nullable=True, index=True)
     title = Column(String(200), nullable=False)
     content = Column(Text, nullable=False)  # JSON list of scenes
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+
+class VideoClip(Base):
+    """One AI-generated video clip (Grok Imagine) for one scene of a VideoLesson.
+    The mp4 bytes are stored here because xAI's download links are temporary."""
+    __tablename__ = "video_clips"
+    __table_args__ = (UniqueConstraint("lesson_id", "scene_index", name="uq_video_clip_scene"),)
+
+    id = Column(UUID(as_uuid=False), primary_key=True, default=gen_uuid)
+    lesson_id = Column(UUID(as_uuid=False), ForeignKey("video_lessons.id", ondelete="CASCADE"), nullable=False, index=True)
+    scene_index = Column(Integer, nullable=False)
+    status = Column(String(12), nullable=False, default="pending")  # pending | ready | failed
+    request_id = Column(String(64), nullable=True)
+    error = Column(String(300), nullable=True)
+    data = Column(LargeBinary, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
 
 

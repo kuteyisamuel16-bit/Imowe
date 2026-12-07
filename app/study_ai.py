@@ -178,9 +178,17 @@ def clean_video_script(data) -> dict | None:
         narration = str(sc.get("narration", "")).strip()[:900]
         if not heading or not narration:
             continue
-        scenes.append({"heading": heading, "bullets": _strs(sc.get("bullets"), 4, 130), "narration": narration})
+        scene = {"heading": heading, "bullets": _strs(sc.get("bullets"), 4, 130), "narration": narration}
+        visual = str(sc.get("visual", "")).strip()[:500]
+        if visual:
+            scene["visual"] = visual
+        scenes.append(scene)
     if not scenes:
         return None
+    style = str(data.get("style", "")).strip()[:220]
+    if style:
+        for scene in scenes:
+            scene["style"] = style
     title = str(data.get("title", "")).strip()[:120] or scenes[0]["heading"]
     return {"title": title, "scenes": scenes}
 
@@ -198,8 +206,15 @@ def generate_video_script(answer_text: str, question: str, course_title: str | N
         "Split it into 4-6 scenes that build on each other: start by framing the idea, end with a quick recap. "
         "Each scene has a short 'heading', 2-4 short on-screen 'bullets' (a few words each), and a 'narration' "
         "of 2-4 spoken sentences written to be read aloud: natural, warm, no markdown, no lists, no symbols.\n"
+        "Each scene also gets a 'visual': a vivid, concrete, filmable description of ONE real-world example, "
+        "demonstration or analogy that makes that scene's idea click (what the camera sees, the action, the setting, "
+        "the camera movement). Show the idea happening, do not describe a slide. Use physical people, objects, nature, "
+        "animation of the process, or a cinematic metaphor. NEVER ask for any text, letters, numbers, equations, "
+        "captions, logos or screens with writing, because video models garble text. Keep it under 60 words, and make "
+        "every scene's visual feel like part of the same film. Also give one shared 'style' line (look, lighting, "
+        "colour mood, e.g. 'warm cinematic documentary, soft natural light, shallow depth of field').\n"
         "Write in the same language as the explanation. Respond with ONLY valid JSON: "
-        '{"title": "...", "scenes": [{"heading": "...", "bullets": ["..."], "narration": "..."}]}\n\n'
+        '{"title": "...", "style": "...", "scenes": [{"heading": "...", "bullets": ["..."], "narration": "...", "visual": "..."}]}\n\n'
         f"EXPLANATION:\n{answer_text[:6000]}"
     )
     try:

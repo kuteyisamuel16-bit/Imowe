@@ -16,6 +16,10 @@ class Settings(BaseSettings):
 
     XAI_API_KEY: str = ""  # Grok key; AI features are disabled until this is set
     GROK_MODEL: str = "grok-4.3"  # any chat model id from your xAI console (GET https://api.x.ai/v1/models)
+    GROK_VIDEO_CLIPS: bool = True  # generate a real AI video clip for each scene of a video lesson
+    GROK_VIDEO_MODEL: str = "grok-imagine-video-1.5-lite"  # cheapest per second; use grok-imagine-video-1.5 for best quality
+    GROK_VIDEO_SECONDS: int = 8  # length of each scene clip (1-15); longer clips loop less but cost more
+    GROK_VIDEO_RESOLUTION: str = "480p"  # 480p | 720p | 1080p (1080p only on grok-imagine-video-1.5)
     GROK_REASONING_EFFORT: str = "none"  # none | low | medium | high ; "" to omit. "none" = fastest, best for a tutor
     GEMINI_API_KEY: str = ""  # optional: retrieval embeddings only
 settings = Settings()

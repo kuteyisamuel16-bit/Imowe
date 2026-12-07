@@ -264,10 +264,16 @@ class VideoSceneOut(BaseModel):
     narration: str
 
 
+class VideoClipOut(BaseModel):
+    scene_index: int
+    status: str  # pending | ready | failed
+
+
 class VideoLessonOut(BaseModel):
     id: str
     title: str
     scenes: list[VideoSceneOut]
+    clips: list[VideoClipOut] = []
     created_at: Optional[datetime] = None
     cached: bool = False
 
