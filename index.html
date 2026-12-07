@@ -3235,11 +3235,57 @@ $('historyList').addEventListener('click', async (e) => {
 /* =========================================================
    VOICE MESSAGE (record -> check transcript -> send)
    ========================================================= */
-let vm = { rec:null, transcript:'', seconds:0, timer:null };
+let vm = { rec:null, transcript:'', seconds:0, timer:null, mr:null, stream:null, chunks:[] };
+const GROK_REC = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
+async function transcribeAudio(blob){
+  const token = getToken();
+  const fd = new FormData();
+  fd.append('file', blob, (blob.type || '').includes('mp4') ? 'voice.m4a' : 'voice.webm');
+  const res = await fetch(`${API_BASE_URL}/narration/transcribe`, { method:'POST', headers: token ? { 'Authorization':`Bearer ${token}` } : {}, body: fd });
+  if (!res.ok){ const e = await res.json().catch(() => ({})); throw new Error(formatApiError(e.detail) || `Request failed (${res.status})`); }
+  return ((await res.json()).text || '').trim();
+}
+async function startVmRecorder(){
+  try{
+    const stream = await navigator.mediaDevices.getUserMedia({ audio:true });
+    const mr = new MediaRecorder(stream);
+    vm.chunks = []; vm.mr = mr; vm.stream = stream;
+    mr.ondataavailable = (e) => { if (e.data && e.data.size) vm.chunks.push(e.data); };
+    mr.start();
+  }catch{ toast('Could not access the microphone. Allow it in your browser settings.'); closeVoiceMessage(); return; }
+  const live = $('vmLive'); if (live) live.textContent = 'Recording… speak your question, then tap stop.';
+  vm.timer = setInterval(() => { vm.seconds++; const t = $('vmTimer'); if (t) t.textContent = fmtTime(vm.seconds); }, 1000);
+}
+async function stopVmRecorder(){
+  const mr = vm.mr, stream = vm.stream, secs = vm.seconds;
+  if (vm.timer){ clearInterval(vm.timer); vm.timer = null; }
+  vm.mr = null; vm.stream = null;
+  const stopped = new Promise((r) => { mr.onstop = r; });
+  try{ mr.stop(); }catch{}
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  $('vmPanel').innerHTML = '<div class="vm-prev"><label>Transcribing…</label></div>';
+  await stopped;
+  const blob = new Blob(vm.chunks, { type: mr.mimeType || 'audio/webm' });
+  let text = '';
+  try{ text = await transcribeAudio(blob); }catch(e){ toast(e.message || 'Could not transcribe that recording.'); closeVoiceMessage(); return; }
+  if (!text){ toast('No speech was captured. Try again closer to the microphone.'); closeVoiceMessage(); return; }
+  showVmPreview(text, secs);
+}
+function showVmPreview(text, secs){
+  $('vmPanel').innerHTML = `<div class="vm-prev">
+      <label for="vmText">Check your transcript (${fmtTime(secs)})</label>
+      <textarea id="vmText" rows="3"></textarea>
+      <div class="vm-actions">
+        <button class="btn btn-ghost btn-sm" data-action="vmCancel">Cancel</button>
+        <button class="btn btn-ghost btn-sm" data-action="vmRerecord">Re-record</button>
+        <button class="btn btn-lime btn-sm" data-action="vmSend">Send</button>
+      </div></div>`;
+  $('vmText').value = text;
+}
 
 function startVoiceMessage(restart = false){
   if (!$('s-tutor').classList.contains('active')) { openTutor({}).then(() => startVoiceMessage()); return; }
-  if (!SR){ toast("Voice messages need speech recognition. Try Chrome on Android or desktop, or type instead."); return; }
+  if (!SR && !GROK_REC){ toast("Voice messages aren't supported in this browser. Please type instead."); return; }
   teardownVm();
   vm.transcript = ''; vm.seconds = 0;
   const panel = $('vmPanel'); panel.hidden = false;
@@ -3248,6 +3294,7 @@ function startVoiceMessage(restart = false){
       <div class="vm-mid"><div class="wave run sm" style="flex:1;">${waveBars(22)}</div><b id="vmTimer" style="font-variant-numeric:tabular-nums;">0:00</b></div>
       <button class="vm-stop" data-action="vmStop" aria-label="Stop recording"><i></i></button></div>
     <p class="vm-live" id="vmLive">Recording… speak your question.</p>`;
+  if (GROK_REC){ startVmRecorder(); return; }
   const r = new SR(); r.continuous = true; r.interimResults = true; r.lang = 'en-US';
   r.onresult = (ev) => {
     let interim = '';
@@ -3264,12 +3311,15 @@ function startVoiceMessage(restart = false){
   vm.timer = setInterval(() => { vm.seconds++; const t = $('vmTimer'); if (t) t.textContent = fmtTime(vm.seconds); }, 1000);
 }
 function teardownVm(){
+  if (vm.mr){ const m = vm.mr; vm.mr = null; try{ m.onstop = null; if (m.state !== 'inactive') m.stop(); }catch{} }
+  if (vm.stream){ vm.stream.getTracks().forEach(t => t.stop()); vm.stream = null; }
   if (vm.rec){ const r = vm.rec; vm.rec = null; r.onend = null; try{ r.stop(); }catch{} }
   if (vm.timer){ clearInterval(vm.timer); vm.timer = null; }
 }
 function closeVoiceMessage(){ teardownVm(); $('vmPanel').hidden = true; $('vmPanel').innerHTML = ''; }
 
 function stopVoiceMessageRecording(){
+  if (vm.mr){ stopVmRecorder(); return; }
   const live = $('vmLive') ? $('vmLive').textContent : '';
   teardownVm();
   let text = vm.transcript.trim();
@@ -3295,23 +3345,24 @@ function sendVoiceMessage(){
    LIVE VOICE CALL
    listen -> tutor answers -> spoken reply -> listen again
    ========================================================= */
-const call = { active:false, muted:false, speaker:true, rec:null, audio:null, stopSpeak:null, busy:false, turn:0, voice:'en-US-AriaNeural', lang:'auto' };
+const call = { active:false, muted:false, speaker:true, rec:null, audio:null, stopSpeak:null, busy:false, turn:0, voice:'ara', lang:'auto' };
 const CALL_VOICES = [
-  { id:'en-US-AriaNeural',   name:'Aria',   note:'Warm, US English' },
-  { id:'en-US-GuyNeural',    name:'Guy',    note:'Calm, US English' },
-  { id:'en-US-JennyNeural',  name:'Jenny',  note:'Friendly, US English' },
-  { id:'en-NG-EzinneNeural', name:'Ezinne', note:'Nigerian English' },
-  { id:'en-NG-AbeoNeural',   name:'Abeo',   note:'Nigerian English' },
-  { id:'en-GB-SoniaNeural',  name:'Sonia',  note:'British English' },
-  { id:'en-GB-RyanNeural',   name:'Ryan',   note:'British English' },
-  { id:'fr-FR-DeniseNeural', name:'Denise', note:'French' },
+  { id:'ara',   name:'Ara',   note:'Warm and friendly' },
+  { id:'luna',  name:'Luna',  note:'Gentle and patient' },
+  { id:'cosmo', name:'Cosmo', note:'Bright and easy to follow' },
+  { id:'lumen', name:'Lumen', note:'Warm and articulate' },
+  { id:'rex',   name:'Rex',   note:'Confident and clear' },
+  { id:'sal',   name:'Sal',   note:'Smooth and balanced' },
+  { id:'eve',   name:'Eve',   note:'Energetic, British accent' },
+  { id:'leo',   name:'Leo',   note:'Authoritative, British accent' },
+  { id:'naksh', name:'Naksh', note:'Warm and thoughtful, Indian accent' },
 ];
 const CALL_LANGS = [
   { id:'auto',  label:'Auto-detect',       sr:null },
-  { id:'en-US', label:'English (US)',      sr:'en-US', voice:'en-US-AriaNeural' },
-  { id:'en-NG', label:'English (Nigeria)', sr:'en-NG', voice:'en-NG-EzinneNeural' },
-  { id:'en-GB', label:'English (UK)',      sr:'en-GB', voice:'en-GB-SoniaNeural' },
-  { id:'fr-FR', label:'French',            sr:'fr-FR', voice:'fr-FR-DeniseNeural' },
+  { id:'en-US', label:'English (US)',      sr:'en-US' },
+  { id:'en-NG', label:'English (Nigeria)', sr:'en-NG' },
+  { id:'en-GB', label:'English (UK)',      sr:'en-GB' },
+  { id:'fr-FR', label:'French',            sr:'fr-FR' },
 ];
 try{
   const saved = JSON.parse(localStorage.getItem('imowe_call_prefs') || '{}');
@@ -3446,7 +3497,7 @@ $('callForm').addEventListener('submit', (e) => {
 });
 
 /* call settings sheet: Voice, Language, Audio output */
-const csVoiceName = () => CALL_VOICES.find(v => v.id === call.voice)?.name || 'Aria';
+const csVoiceName = () => CALL_VOICES.find(v => v.id === call.voice)?.name || 'Ara';
 const csLangName = () => CALL_LANGS.find(l => l.id === call.lang)?.label || 'Auto-detect';
 function openCallSettings(){ renderCallSettings(null); $('callSettingsModal').classList.add('show'); }
 function renderCallSettings(kind){
@@ -3477,7 +3528,7 @@ async function pickCallSetting(kind, val){
     try{ const blob = await narrate(`Hi, I'm ${csVoiceName()}. Let's study together.`, val); await playBlob(blob); }catch{}
   } else if (kind === 'lang'){
     call.lang = val; const l = CALL_LANGS.find(x => x.id === val);
-    if (l && l.voice && !call.voice.startsWith(l.sr.split('-')[0] + '-')) call.voice = l.voice;
+    
     saveCallPrefs(); renderCallSettings('lang');
     if (call.active && call.rec){ const r = call.rec; call.rec = null; r.onend = null; try{ r.stop(); }catch{} if (!call.busy && !call.muted) listenTurn(); }
   } else if (kind === 'out'){

@@ -9,7 +9,6 @@ pydantic[email]==2.9.2
 pydantic-settings==2.5.2
 alembic==1.13.2
 python-dotenv==1.0.1
-edge-tts
 httpx>=0.27
 pymupdf>=1.24
 # optional (embeddings for retrieval only): google-genai>=1.0.0
