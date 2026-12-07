@@ -741,6 +741,25 @@
     #certPrint, #certPrint *{visibility:visible !important;}
     #certPrint{position:absolute; left:0; top:0; width:100%; box-shadow:none;}
   }
+
+  /* ---------- Employer workspace ---------- */
+  .em-stats{display:grid; grid-template-columns:repeat(3,1fr); gap:10px;}
+  .em-stat{background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:12px 8px; text-align:center;}
+  .em-stat strong{display:block; font:700 22px 'Sora',sans-serif;} .em-stat span{font-size:11.5px; color:var(--dim);}
+  .em-cand{display:flex; align-items:center; gap:12px; padding:12px; border-radius:16px; background:var(--panel); border:1px solid var(--line); margin-bottom:8px; cursor:pointer;}
+  .em-cand:hover{border-color:var(--line-hi);}
+  .em-cand .who{flex:1; min-width:0;} .em-cand .who strong{display:block; font-size:14.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .em-cand .who span{display:block; font-size:12px; color:var(--dim); margin-top:2px;}
+  .em-cand .sc{text-align:right; flex-shrink:0;} .em-cand .sc b{display:block; font:700 18px 'Sora',sans-serif;}
+  .em-cand .sc small{display:block; font-size:11px; color:var(--dim); margin-top:2px;}
+  .em-dec{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;}
+  .em-dec button{flex:1; min-width:90px; padding:10px 8px; border-radius:12px; border:1px solid var(--line); background:var(--panel2); font-size:13px; font-weight:600;}
+  .em-dec button.on{background:var(--accent); color:var(--accent-ink); border-color:var(--accent);}
+  .em-dec button.on.declined{background:rgba(239,68,68,.2); color:#FCA5A5; border-color:rgba(239,68,68,.5);}
+  .em-dec button.on.hold{background:rgba(251,191,36,.18); color:#FBBF24; border-color:rgba(251,191,36,.5);}
+  .em-check{display:flex; gap:10px; align-items:flex-start; font-size:13px; color:var(--dim); line-height:1.4; margin:2px 0;}
+  .em-check input{margin-top:2px; accent-color:var(--accent); width:16px; height:16px;}
+  .em-priv{background:rgba(184,243,74,.08); border:1px solid rgba(184,243,74,.3); border-radius:16px; padding:14px; font-size:13.5px; line-height:1.5; margin:14px 0;}
 </style>
 </head>
 <body>
@@ -1077,6 +1096,8 @@
     <div id="pfList"><p class="muted">Loading…</p></div>
     <div class="sp-sub">My certificates</div>
     <div id="pfCreds"><p class="muted">Loading…</p></div>
+    <div class="sp-sub">For employers</div>
+    <button class="row" data-action="nav" data-arg="employer"><div class="row-ico dark"><i data-i="group" data-s="22"></i></div><div class="row-info"><strong>Employer workspace</strong><span>Assess many applicants against the same rubric.</span></div><span class="row-right"><i data-i="chev" data-s="18"></i></span></button>
     <div class="sp-sub">Check a certificate</div>
     <button class="row" data-action="pfOpenVerify"><div class="row-ico dark"><i data-i="search" data-s="22"></i></div><div class="row-info"><strong>Verify an IMOWE certificate</strong><span>Enter a certificate ID to see if it is genuine.</span></div><span class="row-right"><i data-i="chev" data-s="18"></i></span></button>
   </section>
@@ -1109,6 +1130,28 @@
     </form>
     <div id="verifyResult"></div>
     <p class="sp-note">IMOWE competency certificates show that a person demonstrated skills in an IMOWE assessment. They are not academic or professional qualifications, and IMOWE does not confirm certificates issued by other organisations.</p>
+  </section>
+
+  <!-- ================= EMPLOYER WORKSPACE ================= -->
+  <section id="s-employer" class="screen">
+    <div class="head"><button class="icon-btn" data-action="back" aria-label="Back"><i data-i="back"></i></button><h2 id="empTitle">Employer workspace</h2></div>
+    <div id="empBody"><p class="muted">Loading…</p></div>
+  </section>
+
+  <section id="s-empjob" class="screen">
+    <div class="head"><button class="icon-btn" data-action="back" aria-label="Back"><i data-i="back"></i></button><h2 id="empJobTitle">Assessment</h2></div>
+    <div id="empJobBody"><p class="muted">Loading…</p></div>
+  </section>
+
+  <section id="s-empcand" class="screen">
+    <div class="head"><button class="icon-btn" data-action="back" aria-label="Back"><i data-i="back"></i></button><h2 id="empCandTitle">Applicant</h2></div>
+    <div id="empCandBody"><p class="muted">Loading…</p></div>
+  </section>
+
+  <!-- ================= APPLICANT INVITATION ================= -->
+  <section id="s-invite" class="screen">
+    <div class="head"><button class="icon-btn" data-action="back" aria-label="Back"><i data-i="back"></i></button><h2>Assessment invitation</h2></div>
+    <div id="inviteBody"><p class="muted">Loading…</p></div>
   </section>
 
   <!-- ================= HELP ================= -->
@@ -1862,7 +1905,7 @@ let currentFilter = 'current';
 
 const navStack = [];
 let currentScreenName = 'landing', isAdmin = false, sidePlanAt = 0;
-const activeMainFor = { home:'home', library:'library', study:'study', course:'study', material:'study', tutor:'tutor', video:'tutor', profile:'profile', memory:'profile', intel:'profile', recs:'profile', summary:'study', flashcards:'study', meeting:'home', deadlines:'home', skillpath:'home', skillcourse:'home', skilllesson:'home', proofs:'home', proofrun:'home', proofreport:'home', cert:'home', verify:'home', help:'profile', plans:'profile', admin:'profile' };
+const activeMainFor = { home:'home', library:'library', study:'study', course:'study', material:'study', tutor:'tutor', video:'tutor', profile:'profile', memory:'profile', intel:'profile', recs:'profile', summary:'study', flashcards:'study', meeting:'home', deadlines:'home', skillpath:'home', skillcourse:'home', skilllesson:'home', proofs:'home', proofrun:'home', proofreport:'home', cert:'home', verify:'home', employer:'home', empjob:'home', empcand:'home', invite:'home', help:'profile', plans:'profile', admin:'profile' };
 
 function showScreen(name, { push = true } = {}){
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
@@ -1882,14 +1925,14 @@ function go(name, opts = {}){
   if (name !== 'video' && typeof stopVideo === 'function') stopVideo();
   showScreen(name, opts);
   if (opts.noload) return;
-  const loaders = { home:loadHome, library:loadLibrary, study:loadStudy, profile:loadProfile, memory:loadMemory, intel:loadIntel, recs:loadRecs, deadlines:loadDeadlines, skillpath:loadSkillPath, proofs:loadProofs, verify:loadVerifyScreen, help:loadHelp, plans:loadPlans, admin:loadAdmin };
+  const loaders = { home:loadHome, library:loadLibrary, study:loadStudy, profile:loadProfile, memory:loadMemory, intel:loadIntel, recs:loadRecs, deadlines:loadDeadlines, skillpath:loadSkillPath, proofs:loadProofs, verify:loadVerifyScreen, employer:loadEmployer, empjob:loadEmpJob, empcand:loadEmpCand, help:loadHelp, plans:loadPlans, admin:loadAdmin };
   loaders[name] && loaders[name]();
 }
 
 function goBack(){
   navStack.pop();
   const prev = navStack[navStack.length - 1] || 'home';
-  go(prev, { push:false, noload:['course','material','tutor','video','skillcourse','skilllesson','proofrun','proofreport','cert'].includes(prev) });
+  go(prev, { push:false, noload:['course','material','tutor','video','skillcourse','skilllesson','proofrun','proofreport','cert','invite'].includes(prev) });
 }
 
 function openAuth(type){
@@ -2026,6 +2069,21 @@ const ACTIONS = {
   meetInvite: () => shareMeetingInvite(),
   meetCopyCode: () => copyMeetingCode(),
 
+  empCreateOrg: (el) => empCreateOrg(el),
+  empCreateJob: (el) => empCreateJob(el),
+  empOpenJob: (el) => { emp.jobId = el.dataset.id; go('empjob'); },
+  empToggle: () => empToggle(),
+  empInvite: (el) => empInvite(el),
+  empFilter: (el) => { emp.filter = el.dataset.arg; paintEmpList(); },
+  empCsv: () => empCsv(),
+  empCopyLinks: () => empCopyLinks(),
+  empOpenCand: (el) => { emp.candId = el.dataset.id; go('empcand'); },
+  empDecide: (el) => { emp.decision = emp.decision === el.dataset.arg ? null : (el.dataset.arg || null); paintDecision(); },
+  empSaveDecision: (el) => empSaveDecision(el),
+  invStart: (el) => invStart(el),
+  invShare: (el) => invShare(el, el.dataset.arg === '1'),
+  invReport: () => { if (inv.assessmentId) openProof(inv.assessmentId); },
+  pfShareOrg: (el) => pfShareOrg(el),
   pfStart: () => pfStart(),
   pfOpen: (el) => openProof(el.dataset.id),
   pfLeave: () => { if (pf.fromRun && !confirm('Leave this assessment? Your answers are saved on this device.')) return; goBack(); },
@@ -4037,7 +4095,8 @@ function loadLiveKit(){
 }
 let pendingMeetingCode = null;
 function afterAuthGo(){
-  if (pendingMeetingCode){ go('meeting'); $('meetCode').value = pendingMeetingCode; pendingMeetingCode = null; }
+  if (pendingInvite){ const t = pendingInvite; pendingInvite = null; go('home'); openInvite(t); }
+  else if (pendingMeetingCode){ go('meeting'); $('meetCode').value = pendingMeetingCode; pendingMeetingCode = null; }
   else go('home');
 }
 const meetInviteLink = () => `${location.origin}${location.pathname}?meeting=${meet.info ? meet.info.code : ''}`;
@@ -4529,7 +4588,7 @@ async function loadProofs(){
   $('pfList').innerHTML = list === null ? '<p class="muted">Could not load your assessments.</p>'
     : (list.length ? list.map(a => `<div class="row" data-action="pfOpen" data-id="${esc(a.id)}">
         <div class="row-ico dark">${ic('check', 22)}</div>
-        <div class="row-info"><strong>${esc(a.skill)}</strong><span>${esc(spLevelName(a.level))} · ${a.status === 'evaluated' ? esc(pfDate(a.submitted_at)) : 'In progress'}</span></div>
+        <div class="row-info"><strong>${esc(a.skill)}</strong><span>${a.employer ? 'Employer assessment · ' : ''}${esc(spLevelName(a.level))} · ${a.status === 'evaluated' ? esc(pfDate(a.submitted_at)) : 'In progress'}</span></div>
         ${a.status === 'evaluated' ? `<span class="pf-pill ${esc(a.outcome)}">${esc(PF_OUTCOME[a.outcome] || '')}</span>` : '<span class="pf-pill">Continue</span>'}</div>`).join('')
       : '<p class="muted">No assessments yet. Start one above.</p>');
   $('pfCreds').innerHTML = creds === null ? '<p class="muted">Could not load your certificates.</p>'
@@ -4621,21 +4680,35 @@ async function pfSubmit(btn){
   finally{ pf.busy = false; }
 }
 
+function pfEvidence(r){
+  return `    <div class="card"><div class="card-head"><h3>See the evidence</h3></div>
+      <details class="chap"><summary><span class="t">Knowledge answers</span>${ic('chev', 16)}</summary><div class="cb">
+        ${(r.knowledge || []).map((q, i) => `<div class="pf-ev"><b>${i + 1}. ${esc(q.question)}</b><br>Your answer: ${q.selected_index === null ? 'none' : esc(q.options[q.selected_index])} ${q.correct ? '✓' : '✕'}
+          ${q.correct ? '' : `<br>Correct: ${esc(q.options[q.correct_index])}`}${q.why ? `<br><span class="muted">${esc(q.why)}</span>` : ''}</div>`).join('')}</div></details>
+      <details class="chap"><summary><span class="t">Reasoning answers</span>${ic('chev', 16)}</summary><div class="cb">
+        ${(r.reasoning || []).map(x => `<div class="pf-ev"><b>${esc(x.prompt)}</b> <span class="pf-pill">${x.score}/${x.max}</span>
+          ${x.answer ? `<q>${esc(x.answer)}</q>` : '<br><span class="muted">No answer.</span>'}${x.evidence ? `<span class="muted">Evidence used: "${esc(x.evidence)}"</span><br>` : ''}${esc(x.feedback)}</div>`).join('')}</div></details>
+      <details class="chap"><summary><span class="t">Practical task</span>${ic('chev', 16)}</summary><div class="cb">
+        ${r.practical && r.practical.answer ? `<div class="pf-ev"><b>Your submission</b><q>${esc(r.practical.answer)}</q></div>` : '<div class="pf-ev muted">Nothing was submitted.</div>'}
+        ${((r.practical || {}).criteria || []).map(c => `<div class="pf-ev"><b>${esc(c.criterion)}</b> <span class="pf-pill">${c.score}/${c.max}</span><br><span class="muted">${esc(c.description)}</span>
+          ${c.evidence ? `<br><span class="muted">Evidence used: "${esc(c.evidence)}"</span>` : ''}<br>${esc(c.feedback)}</div>`).join('')}</div></details></div>`;
+}
+const pfBar = (name, pct, note) => `<div class="pf-bar"><div class="t"><b style="font-weight:600;">${esc(name)}</b><span>${pct}%${note ? ' · ' + esc(note) : ''}</span></div><i><b style="width:${pct}%"></b></i></div>`;
 function renderProofReport(a){
   pf.a = a; const r = a.report || {}, L = r.layers || {}, cred = a.credential;
-  const out = a.outcome;
+  const out = a.outcome, isOrg = !!a.org;
   const stdLine = `Standard: ${r.standard ? r.standard.overall : 70} overall and at least ${r.standard ? r.standard.each_layer : 50} in each of knowledge, reasoning and practical.`;
   const bar = (name, pct, note) => `<div class="pf-bar"><div class="t"><b style="font-weight:600;">${esc(name)}</b><span>${pct}%${note ? ' · ' + esc(note) : ''}</span></div><i><b style="width:${pct}%"></b></i></div>`;
   let actions = '';
-  if (out === 'meets' && !(cred && cred.status === 'active')){
+  if (!isOrg && out === 'meets' && !(cred && cred.status === 'active')){
     actions = `<div class="card"><div class="card-head"><h3>Get your IMOWE certificate</h3></div>
       <p class="muted" style="margin-bottom:10px;">Your name, skill, level and date will be visible to anyone who has your certificate ID or QR code. You can withdraw it at any time.</p>
       <button class="btn btn-lime btn-block" data-action="pfClaimCert">Claim my certificate</button></div>`;
-  } else if (cred){
+  } else if (!isOrg && cred){
     actions = `<div class="card"><div class="card-head"><h3>Your certificate</h3></div><p class="muted" style="margin-bottom:10px;">${cred.status === 'active' ? 'Issued ' + esc(pfDate(cred.issued_at)) + '. ID ' + esc(cred.code) : 'This certificate was withdrawn.'}</p>
       <button class="btn btn-lime btn-block" data-action="pfCert" data-arg="${esc(cred.code)}">View certificate</button></div>`;
   }
-  if (out !== 'meets'){
+  if (!isOrg && out !== 'meets'){
     actions += `<div class="card"><div class="card-head"><h3>Next steps</h3></div>
       <p class="muted" style="margin-bottom:10px;">Work on the areas below, then try again with a fresh assessment. You can retake as many times as you like.</p>
       <button class="btn btn-lime btn-block" data-action="pfRetake">Retake the assessment</button></div>`;
@@ -4645,6 +4718,7 @@ function renderProofReport(a){
         <textarea class="pf-ta" id="pfAppealText" rows="3" maxlength="1000" placeholder="What do you think was missed?"></textarea>
         <button class="btn btn-ghost btn-block" data-action="pfAppeal" style="margin-top:8px;">Request a review</button></div>`;
 
+  if (isOrg) actions = pfOrgShareCard(a) + actions;
   $('pfReportBody').innerHTML = `
     <div class="pf-banner ${esc(out)}"><small>${esc(a.skill)} · ${esc(spLevelName(a.level))}</small><strong>${esc(PF_OUTCOME[out] || '')}</strong>
       <p>Overall ${a.overall} / 100. ${esc(stdLine)}</p></div>
@@ -4656,17 +4730,7 @@ function renderProofReport(a){
     ${(r.strengths || []).length ? `<div class="card"><div class="card-head"><h3>Strengths</h3></div><ul class="sp-list">${r.strengths.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}
     ${(r.development || []).length ? `<div class="card"><div class="card-head"><h3>To develop</h3></div><ul class="sp-list">${r.development.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}
     ${actions}
-    <div class="card"><div class="card-head"><h3>See the evidence</h3></div>
-      <details class="chap"><summary><span class="t">Knowledge answers</span>${ic('chev', 16)}</summary><div class="cb">
-        ${(r.knowledge || []).map((q, i) => `<div class="pf-ev"><b>${i + 1}. ${esc(q.question)}</b><br>Your answer: ${q.selected_index === null ? 'none' : esc(q.options[q.selected_index])} ${q.correct ? '✓' : '✕'}
-          ${q.correct ? '' : `<br>Correct: ${esc(q.options[q.correct_index])}`}${q.why ? `<br><span class="muted">${esc(q.why)}</span>` : ''}</div>`).join('')}</div></details>
-      <details class="chap"><summary><span class="t">Reasoning answers</span>${ic('chev', 16)}</summary><div class="cb">
-        ${(r.reasoning || []).map(x => `<div class="pf-ev"><b>${esc(x.prompt)}</b> <span class="pf-pill">${x.score}/${x.max}</span>
-          ${x.answer ? `<q>${esc(x.answer)}</q>` : '<br><span class="muted">No answer.</span>'}${x.evidence ? `<span class="muted">Evidence used: "${esc(x.evidence)}"</span><br>` : ''}${esc(x.feedback)}</div>`).join('')}</div></details>
-      <details class="chap"><summary><span class="t">Practical task</span>${ic('chev', 16)}</summary><div class="cb">
-        ${r.practical && r.practical.answer ? `<div class="pf-ev"><b>Your submission</b><q>${esc(r.practical.answer)}</q></div>` : '<div class="pf-ev muted">Nothing was submitted.</div>'}
-        ${((r.practical || {}).criteria || []).map(c => `<div class="pf-ev"><b>${esc(c.criterion)}</b> <span class="pf-pill">${c.score}/${c.max}</span><br><span class="muted">${esc(c.description)}</span>
-          ${c.evidence ? `<br><span class="muted">Evidence used: "${esc(c.evidence)}"</span>` : ''}<br>${esc(c.feedback)}</div>`).join('')}</div></details></div>
+    ${pfEvidence(r)}
     <div class="card"><div class="card-head"><h3>About this result</h3></div>
       <p class="muted" style="line-height:1.55;">${esc(r.limitations || '')}</p>
       <p class="muted" style="line-height:1.55; margin-top:8px;"><b>Conditions:</b> ${esc(r.conditions || '')} Rubric version ${esc(a.rubric_version)}.</p></div>`;
@@ -4775,6 +4839,277 @@ async function runVerify(code){
 $('verifyForm').addEventListener('submit', (e) => { e.preventDefault(); runVerify($('verifyCode').value); });
 
 /* =========================================================
+   EMPLOYER WORKSPACE
+   ========================================================= */
+const emp = { org:null, jobId:null, job:null, candId:null, cand:null, filter:'all', decision:null, busy:false };
+const inv = { token:null, info:null, assessmentId:null };
+Object.assign(api, {
+  empOrg: () => apiRequest('/employer/org'),
+  empCreateOrg: (name) => apiRequest('/employer/org', { method:'POST', body:{ name } }),
+  empJobs: () => apiRequest('/employer/assessments'),
+  empCreateJob: (body) => apiRequest('/employer/assessments', { method:'POST', body }),
+  empJob: (id) => apiRequest(`/employer/assessments/${id}`),
+  empStatus: (id, status) => apiRequest(`/employer/assessments/${id}/status`, { method:'POST', body:{ status } }),
+  empInvites: (id, body) => apiRequest(`/employer/assessments/${id}/invites?base_link=${encodeURIComponent(location.origin + location.pathname)}`, { method:'POST', body }),
+  empCand: (id, iid) => apiRequest(`/employer/assessments/${id}/candidates/${iid}`),
+  empDecision: (id, iid, body) => apiRequest(`/employer/assessments/${id}/candidates/${iid}/decision`, { method:'POST', body }),
+  empInvite: (t) => apiRequest(`/employer/invites/${encodeURIComponent(t)}`),
+  empStart: (t) => apiRequest(`/employer/invites/${encodeURIComponent(t)}/start`, { method:'POST' }),
+  empShare: (t, share) => apiRequest(`/employer/invites/${encodeURIComponent(t)}/share`, { method:'POST', body:{ share } }),
+});
+const EMP_STATUS = { invited:'Not started', started:'In progress', submitted:'Completed' };
+const EMP_DEC = { shortlisted:'Shortlisted', hold:'On hold', declined:'Declined' };
+const empName = (c) => c.name || c.email || 'Applicant';
+const empLink = (c) => `${location.origin}${location.pathname}${c.link_path}`;
+
+async function loadEmployer(){
+  const box = $('empBody'); box.innerHTML = '<p class="muted">Loading…</p>';
+  try{
+    emp.org = (await api.empOrg()).org;
+    if (!emp.org){
+      $('empTitle').textContent = 'Employer workspace';
+      box.innerHTML = `<div class="pf-intro"><h3>Assess many applicants fairly</h3>
+        <p>Create one assessment for a role. Every applicant gets the same questions and marking criteria, takes it privately, and chooses whether to share their report with you. You review the evidence, compare, and shortlist.</p>
+        <div class="pf-form"><input id="empOrgName" type="text" maxlength="150" placeholder="Organisation name" autocomplete="organization">
+          <button class="btn btn-lime btn-block" data-action="empCreateOrg">Create workspace</button><div class="form-error" id="empOrgErr"></div></div></div>`;
+      return;
+    }
+    $('empTitle').textContent = emp.org.name;
+    const jobs = await api.empJobs();
+    box.innerHTML = `
+      <div class="pf-intro"><h3>New job assessment</h3>
+        <p>IMOWE writes the questions and marking criteria once. Everyone you invite gets the same assessment. It is written only, so it suits digital and knowledge-based roles, not roles that need hands-on demonstration.</p>
+        <div class="pf-form"><input id="empJobTitle2" type="text" maxlength="150" placeholder="Role, e.g. Graphic Designer" autocomplete="off">
+          <input id="empJobSkill" type="text" maxlength="80" placeholder="Skill to assess, e.g. Graphic design" autocomplete="off">
+          <select id="empJobLevel" aria-label="Level"><option value="beginner">Beginner</option><option value="intermediate">Intermediate</option><option value="advanced">Advanced</option></select>
+          <textarea class="pf-ta" id="empJobCtx" rows="4" maxlength="1500" placeholder="Job-related requirements (optional). Describe the work, not the person."></textarea>
+          <button class="btn btn-lime btn-block" id="empJobBtn" data-action="empCreateJob">Prepare assessment</button><div class="form-error" id="empJobErr"></div></div>
+        <p class="sp-note">Takes about a minute. It uses your plan's hours.</p></div>
+      <div class="sp-sub">Your assessments</div>
+      ${jobs.length ? jobs.map(j => `<div class="row" data-action="empOpenJob" data-id="${esc(j.id)}">
+          <div class="row-ico dark">${ic('group', 22)}</div>
+          <div class="row-info"><strong>${esc(j.title)}</strong><span>${j.counts.invited} invited · ${j.counts.completed} completed · ${j.counts.shared} shared</span></div>
+          <span class="pf-pill ${j.status === 'open' ? 'meets' : ''}">${j.status === 'open' ? 'Open' : 'Closed'}</span></div>`).join('')
+        : '<p class="muted">No assessments yet.</p>'}
+      <div class="em-priv"><b>Using results responsibly.</b> Treat IMOWE results as evidence from a short written task, to use alongside interviews, portfolios and references. They are not a hiring decision, and the final decision stays with you. Tell applicants how results will be used, and offer an alternative format to anyone who needs one.</div>`;
+  }catch(ex){ box.innerHTML = `<div class="empty"><h3>Couldn't load this</h3>${esc(ex.message || '')}</div>`; }
+}
+async function empCreateOrg(btn){
+  const name = $('empOrgName').value.trim(), err = $('empOrgErr'); err.classList.remove('show');
+  if (name.length < 2){ err.textContent = 'Enter your organisation name.'; err.classList.add('show'); return; }
+  btn.disabled = true;
+  try{ await api.empCreateOrg(name); loadEmployer(); }catch(ex){ err.textContent = ex.message; err.classList.add('show'); btn.disabled = false; }
+}
+async function empCreateJob(btn){
+  if (emp.busy) return;
+  const err = $('empJobErr'); err.classList.remove('show');
+  const body = { title:$('empJobTitle2').value.trim(), skill:$('empJobSkill').value.trim(), level:$('empJobLevel').value, context:$('empJobCtx').value.trim() };
+  if (body.title.length < 2 || body.skill.length < 2){ err.textContent = 'Enter the role and the skill to assess.'; err.classList.add('show'); return; }
+  emp.busy = true; btn.disabled = true; btn.textContent = 'Preparing assessment…';
+  try{ const j = await api.empCreateJob(body); emp.jobId = j.id; emp.job = j; go('empjob'); }
+  catch(ex){ err.textContent = ex.message; err.classList.add('show'); }
+  finally{ emp.busy = false; btn.disabled = false; btn.textContent = 'Prepare assessment'; }
+}
+
+/* dashboard */
+async function loadEmpJob(){
+  $('empJobBody').innerHTML = '<p class="muted">Loading…</p>';
+  try{ emp.job = await api.empJob(emp.jobId); renderEmpJob(); }
+  catch(ex){ $('empJobBody').innerHTML = `<div class="empty"><h3>Couldn't load this</h3>${esc(ex.message || '')}</div>`; }
+}
+function renderEmpJob(){
+  const j = emp.job, c = j.counts;
+  $('empJobTitle').textContent = j.title;
+  $('empJobBody').innerHTML = `
+    <p class="muted" style="margin:-4px 0 12px;">${esc(j.skill)} · ${esc(spLevelName(j.level))} · rubric v${esc(j.rubric_version)}
+      <span class="pf-pill ${j.status === 'open' ? 'meets' : ''}" style="margin-left:6px;">${j.status === 'open' ? 'Open' : 'Closed'}</span></p>
+    <div class="em-stats">
+      <div class="em-stat"><strong>${c.invited}</strong><span>Invited</span></div>
+      <div class="em-stat"><strong>${c.not_started}</strong><span>Not started</span></div>
+      <div class="em-stat"><strong>${c.in_progress}</strong><span>In progress</span></div>
+      <div class="em-stat"><strong>${c.completed}</strong><span>Completed</span></div>
+      <div class="em-stat"><strong>${c.shared}</strong><span>Shared with you</span></div>
+      <div class="em-stat"><strong>${c.shortlisted}</strong><span>Shortlisted</span></div></div>
+    ${c.shared ? `<div class="card" style="margin-top:12px;"><div class="card-head"><h3>Among ${c.shared} shared report${c.shared === 1 ? '' : 's'}</h3></div>
+      ${pfBar('Meets the standard', Math.round(100 * c.meets / c.shared), `${c.meets} of ${c.shared}`)}${pfBar('Developing', Math.round(100 * c.developing / c.shared), `${c.developing}`)}${pfBar('Needs further review', Math.round(100 * (c.review + c.not_yet) / c.shared), `${c.review + c.not_yet}`)}
+      <p class="sp-note" style="margin-top:0;">Only applicants who chose to share are counted, so this is not the whole pool.${c.appeals ? ` ${c.appeals} applicant${c.appeals === 1 ? ' has' : 's have'} asked for a review.` : ''}</p></div>` : ''}
+    <div class="card"><div class="card-head"><h3>Invite applicants</h3></div>
+      <textarea class="pf-ta" id="empEmails" rows="5" placeholder="One applicant per line:&#10;ada@example.com&#10;Bola Ade &lt;bola@example.com&gt;" ${j.status !== 'open' ? 'disabled' : ''}></textarea>
+      <label class="em-check" style="margin-top:10px;"><input type="checkbox" id="empSend" checked><span>Email each applicant their private link. Otherwise copy the links below and send them yourself.</span></label>
+      <button class="btn btn-lime btn-block" data-action="empInvite" style="margin-top:10px;" ${j.status !== 'open' ? 'disabled' : ''}>Add applicants</button>
+      <div class="form-error" id="empInvErr"></div><p class="muted" id="empInvMsg" style="margin-top:8px;"></p>
+      <p class="sp-note">Up to 100 at a time. Each applicant gets their own link, and signs in to take the assessment privately.</p></div>
+    <div class="card"><div class="card-head"><h3>Applicants</h3></div>
+      <div class="chips" style="flex-wrap:wrap; margin-bottom:10px;" id="empChips"></div>
+      <div id="empList"></div>
+      <button class="btn btn-ghost btn-block" data-action="empCopyLinks" style="margin-top:6px;">Copy all invitation links</button>
+      <button class="btn btn-ghost btn-block" data-action="empCsv" style="margin-top:8px;">Download CSV</button></div>
+    <details class="chap" style="margin-top:12px;"><summary><span class="t">What applicants are assessed on</span>${ic('chev', 16)}</summary><div class="cb">
+      <p class="muted">${esc(j.competencies.join(' · '))}</p><p style="margin:10px 0 6px; font-size:14px; line-height:1.5; white-space:pre-wrap;">${esc(j.practical_brief)}</p>
+      <ul class="pf-rub">${j.rubric.map(r => `<li><b>${esc(r.criterion)}.</b> ${esc(r.description)}</li>`).join('')}</ul></div></details>
+    <button class="btn btn-ghost btn-block" data-action="empToggle" style="margin-top:12px;">${j.status === 'open' ? 'Close this assessment' : 'Reopen this assessment'}</button>
+    <p class="sp-note">Scores are shown only for applicants who chose to share their report. Your notes and shortlist marks are private to you.</p>`;
+  paintEmpList();
+}
+function paintEmpList(){
+  const j = emp.job; if (!j || !$('empList')) return;
+  const F = [['all','All'], ['shared','Shared'], ['waiting','Completed, not shared'], ['shortlisted','Shortlisted'], ['pending','Not finished']];
+  $('empChips').innerHTML = F.map(([k, l]) => `<button class="chip ${emp.filter === k ? 'active' : ''}" data-action="empFilter" data-arg="${k}">${l}</button>`).join('');
+  let list = j.candidates.slice();
+  if (emp.filter === 'shared') list = list.filter(c => c.shared && c.status === 'submitted');
+  else if (emp.filter === 'waiting') list = list.filter(c => c.status === 'submitted' && !c.shared);
+  else if (emp.filter === 'shortlisted') list = list.filter(c => c.decision === 'shortlisted');
+  else if (emp.filter === 'pending') list = list.filter(c => c.status !== 'submitted');
+  list.sort((a, b) => (b.overall ?? -1) - (a.overall ?? -1));
+  $('empList').innerHTML = list.length ? list.map(c => {
+    const L = c.layers;
+    return `<div class="em-cand" data-action="empOpenCand" data-id="${esc(c.id)}">
+      <div class="who"><strong>${esc(empName(c))}</strong>
+        <span>${c.shared ? (L ? `K ${L.knowledge} · R ${L.reasoning} · P ${L.practical}` : 'Shared') : esc(EMP_STATUS[c.status] || '')}${c.status === 'submitted' && !c.shared ? ' · not shared yet' : ''}${c.appealed ? ' · review requested' : ''}${c.emailed ? '' : (c.status === 'invited' ? ' · link not emailed' : '')}</span></div>
+      <div class="sc">${c.overall !== null ? `<b>${c.overall}</b><small>${esc(PF_OUTCOME[c.outcome] || '')}</small>` : ''}
+        ${c.decision ? `<span class="pf-pill ${c.decision === 'shortlisted' ? 'meets' : ''}">${esc(EMP_DEC[c.decision])}</span>` : ''}</div>
+      <span class="row-right">${ic('chev', 18)}</span></div>`;
+  }).join('') : '<p class="muted">Nobody here yet.</p>';
+}
+async function empInvite(btn){
+  const err = $('empInvErr'), msg = $('empInvMsg'); err.classList.remove('show'); msg.textContent = '';
+  const text = $('empEmails').value.trim();
+  if (!text){ err.textContent = 'Add at least one email address.'; err.classList.add('show'); return; }
+  btn.disabled = true; const label = btn.textContent; btn.textContent = 'Adding…';
+  try{
+    const r = await api.empInvites(emp.jobId, { candidates:text, send_email:$('empSend').checked });
+    emp.job = r.assessment; $('empEmails').value = '';
+    renderEmpJob();
+    const parts = [`${r.added} added`];
+    if (r.already_invited) parts.push(`${r.already_invited} already invited`);
+    if (r.skipped_lines && r.skipped_lines.length) parts.push(`${r.skipped_lines.length} line${r.skipped_lines.length === 1 ? '' : 's'} not understood`);
+    if (r.emailing) parts.push('emails are being sent');
+    if (r.email_limit_reached) parts.push('daily email limit reached, copy the links instead');
+    $('empInvMsg').textContent = parts.join(' · ') + '.';
+  }catch(ex){ err.textContent = ex.message; err.classList.add('show'); btn.disabled = false; btn.textContent = label; }
+}
+async function empToggle(){
+  const j = emp.job; if (!j) return;
+  const next = j.status === 'open' ? 'closed' : 'open';
+  if (next === 'closed' && !confirm('Close this assessment? New applicants will not be able to start. People already started can finish.')) return;
+  try{ emp.job = await api.empStatus(j.id, next); renderEmpJob(); }catch(ex){ toast(ex.message); }
+}
+async function empCopyLinks(){
+  const j = emp.job; if (!j || !j.candidates.length){ toast('No applicants yet.'); return; }
+  const text = j.candidates.map(c => `${empName(c)}\t${c.email || ''}\t${empLink(c)}`).join('\n');
+  try{ await navigator.clipboard.writeText(text); toast('Links copied.'); }catch{ toast('Could not copy. Use Download CSV instead.'); }
+}
+function csvCell(v){
+  let t = String(v ?? '');
+  if (/^[=+\-@\t\r]/.test(t)) t = "'" + t;   // stop spreadsheet formula injection
+  return `"${t.replace(/"/g, '""')}"`;
+}
+function empCsv(){
+  const j = emp.job; if (!j) return;
+  const rows = [['Name','Email','Status','Shared','Overall','Outcome','Knowledge','Reasoning','Practical','Decision','Invitation link']];
+  j.candidates.forEach(c => rows.push([c.name, c.email, EMP_STATUS[c.status], c.shared ? 'yes' : 'no', c.overall ?? '', c.outcome ? PF_OUTCOME[c.outcome] : '',
+    c.layers ? c.layers.knowledge : '', c.layers ? c.layers.reasoning : '', c.layers ? c.layers.practical : '', c.decision ? EMP_DEC[c.decision] : '', empLink(c)]));
+  const blob = new Blob([rows.map(r => r.map(csvCell).join(',')).join('\n')], { type:'text/csv' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = `${j.title.replace(/[^A-Za-z0-9 _-]/g, '').trim() || 'assessment'} applicants.csv`;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+/* one applicant */
+async function loadEmpCand(){
+  $('empCandBody').innerHTML = '<p class="muted">Loading…</p>';
+  try{ emp.cand = await api.empCand(emp.jobId, emp.candId); emp.decision = emp.cand.decision; renderEmpCand(); }
+  catch(ex){ $('empCandBody').innerHTML = `<div class="empty"><h3>Couldn't load this</h3>${esc(ex.message || '')}</div>`; }
+}
+function renderEmpCand(){
+  const c = emp.cand, r = c.report;
+  $('empCandTitle').textContent = empName(c);
+  const decisionCard = `<div class="card"><div class="card-head"><h3>Your decision</h3></div>
+      <div class="em-dec" id="empDec"></div>
+      <textarea class="pf-ta" id="empNotes" rows="4" maxlength="2000" placeholder="Private notes. The applicant cannot see these.">${esc(c.notes || '')}</textarea>
+      <button class="btn btn-lime btn-block" data-action="empSaveDecision" style="margin-top:8px;">Save</button></div>`;
+  let body = `<p class="muted" style="margin:-4px 0 12px;">${esc(c.email || '')} · ${esc(c.role)} · ${esc(EMP_STATUS[c.status] || '')}</p>`;
+  if (!r){
+    body += `<div class="card"><strong>${esc(c.message || 'No report to show.')}</strong><p class="muted" style="margin-top:6px;">You can see scores and evidence only after the applicant chooses to share their report.</p></div>` + decisionCard;
+  }else{
+    const L = r.layers || {};
+    body += `<div class="pf-banner ${esc(c.outcome)}"><small>${esc(c.role)}</small><strong>${esc(PF_OUTCOME[c.outcome] || '')}</strong><p>Overall ${c.overall} / 100. Standard: ${r.standard.overall} overall and at least ${r.standard.each_layer} in each layer.</p></div>
+      ${c.appealed ? `<div class="card"><strong>The applicant has asked for a review of this result</strong><p class="muted" style="margin-top:4px;">${esc(c.appeal_note || '')}</p></div>` : ''}
+      <div class="card"><div class="card-head"><h3>Evidence by layer</h3></div>${pfBar('Knowledge', L.knowledge || 0, 'weight 30%')}${pfBar('Reasoning', L.reasoning || 0, 'weight 30%')}${pfBar('Practical', L.practical || 0, 'weight 40%')}</div>
+      <div class="card"><div class="card-head"><h3>Competencies</h3></div>${(r.competencies || []).map(x => pfBar(x.name, x.percent, x.rating)).join('')}</div>
+      ${(r.strengths || []).length ? `<div class="card"><div class="card-head"><h3>Strengths</h3></div><ul class="sp-list">${r.strengths.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}
+      ${(r.development || []).length ? `<div class="card"><div class="card-head"><h3>To develop</h3></div><ul class="sp-list">${r.development.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}
+      ${decisionCard}${pfEvidence(r)}
+      <div class="card"><div class="card-head"><h3>About this result</h3></div><p class="muted" style="line-height:1.55;">${esc(r.limitations || '')}</p>
+        <p class="muted" style="line-height:1.55; margin-top:8px;"><b>Conditions:</b> ${esc(r.conditions || '')} Rubric version ${esc(c.rubric_version || '')}.</p>
+        <p class="muted" style="line-height:1.55; margin-top:8px;">${esc(c.use_note || '')}</p></div>`;
+  }
+  $('empCandBody').innerHTML = body;
+  paintDecision();
+}
+function paintDecision(){
+  const box = $('empDec'); if (!box) return;
+  box.innerHTML = [['shortlisted','Shortlist'], ['hold','On hold'], ['declined','Decline']].map(([k, l]) =>
+    `<button class="${k} ${emp.decision === k ? 'on' : ''}" data-action="empDecide" data-arg="${k}">${l}</button>`).join('');
+}
+async function empSaveDecision(btn){
+  btn.disabled = true;
+  try{ const r = await api.empDecision(emp.jobId, emp.candId, { decision:emp.decision, notes:$('empNotes').value }); emp.cand.decision = r.decision; emp.cand.notes = r.notes; toast('Saved.'); }
+  catch(ex){ toast(ex.message); }
+  finally{ btn.disabled = false; }
+}
+
+/* applicant invitation */
+let pendingInvite = null;
+async function openInvite(token){
+  inv.token = token; inv.info = null; inv.assessmentId = null;
+  go('invite', { noload:true });
+  $('inviteBody').innerHTML = spLoading('Opening your invitation…');
+  try{ inv.info = await api.empInvite(token); inv.assessmentId = inv.info.assessment_id; renderInvite(); }
+  catch(ex){ $('inviteBody').innerHTML = `<div class="empty"><h3>This invitation can't be opened</h3>${esc(ex.message || '')}</div>`; }
+}
+function renderInvite(){
+  const i = inv.info;
+  const done = i.status === 'submitted', started = i.status === 'started';
+  let cta;
+  if (done) cta = `<button class="btn btn-lime btn-block" data-action="invReport">View my report</button>`;
+  else if (i.job_status !== 'open' && !started) cta = `<p class="muted">This assessment is no longer open.</p>`;
+  else cta = `<button class="btn btn-lime btn-block" id="invStartBtn" data-action="invStart">${started ? 'Continue assessment' : 'Start assessment'}</button>`;
+  $('inviteBody').innerHTML = `
+    <div class="pf-intro"><h3>${esc(i.org_name)} invited you</h3>
+      <p>Role: <b>${esc(i.role)}</b>. A short written skills assessment for ${esc(i.skill)} (${esc(spLevelName(i.level))}).</p>
+      <div class="chips" style="flex-wrap:wrap; margin-top:10px;">${i.competencies.map(c => `<span class="pf-pill">${esc(c)}</span>`).join('')}</div></div>
+    <div class="card"><div class="card-head"><h3>What to expect</h3></div>
+      <ul class="pf-steps"><li><b>1</b><span>Knowledge questions, short written explanations and one practical task. The marking criteria are shown before you start.</span></li>
+        <li><b>2</b><span>About 20 to 30 minutes. Not timed. Your answers save on this device as you type.</span></li>
+        <li><b>3</b><span>You see your report first. Then you decide whether to share it.</span></li></ul></div>
+    <div class="em-priv">${esc(i.privacy)}</div>
+    ${cta}
+    <p class="sp-note">If you need a different format or adjustments, contact ${esc(i.org_name)} directly.</p>`;
+}
+async function invStart(btn){
+  const label = btn.textContent; btn.disabled = true; btn.textContent = 'Preparing…';
+  try{ const a = await api.empStart(inv.token); inv.assessmentId = a.id; if (navStack[navStack.length - 1] === 'invite') navStack.pop(); showProofRun(a); }
+  catch(ex){ btn.disabled = false; btn.textContent = label; toast(ex.message); }
+}
+function pfOrgShareCard(a){
+  const o = a.org, shared = !!o.shared;
+  return `<div class="card"><div class="card-head"><h3>Share with ${esc(o.org_name)}</h3></div>
+    <p class="muted" style="margin-bottom:10px;">This was an assessment for <b>${esc(o.role)}</b>. ${shared
+      ? `You are sharing your answers and report with ${esc(o.org_name)}. You can stop at any time.`
+      : `${esc(o.org_name)} cannot see your answers or scores unless you share them. It is your choice, and you can change your mind later.`}</p>
+    <button class="btn ${shared ? 'btn-ghost' : 'btn-lime'} btn-block" data-action="pfShareOrg">${shared ? 'Stop sharing' : 'Share my report'}</button></div>`;
+}
+async function pfShareOrg(btn){
+  const a = pf.a; if (!a || !a.org) return;
+  const next = !a.org.shared;
+  if (next && !confirm(`Share your name, answers and report with ${a.org.org_name}?`)) return;
+  btn.disabled = true;
+  try{ await api.empShare(a.org.invite_token, next); a.org.shared = next; renderProofReport(a); toast(next ? 'Report shared.' : 'Sharing stopped.'); }
+  catch(ex){ btn.disabled = false; toast(ex.message); }
+}
+
+/* =========================================================
    INIT
    ========================================================= */
 (async function init(){
@@ -4798,6 +5133,12 @@ $('verifyForm').addEventListener('submit', (e) => { e.preventDefault(); runVerif
   if (qs.get('tx_ref')){
     payReturn = { status: qs.get('status'), tx_ref: qs.get('tx_ref'), transaction_id: qs.get('transaction_id') };
     history.replaceState(null, '', location.pathname + location.hash);
+  }
+  const icode = new URLSearchParams(location.search).get('invite');
+  if (icode){
+    pendingInvite = icode.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40);
+    history.replaceState(null, '', location.pathname + location.hash);
+    if (!getToken()){ go('landing'); toast('Sign in or create an account to open your invitation.'); openAuth('login'); return; }
   }
   const mcode = new URLSearchParams(location.search).get('meeting');
   if (mcode){
