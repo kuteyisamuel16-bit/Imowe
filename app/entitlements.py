@@ -42,7 +42,7 @@ COST = {
     "summary": 120, "flashcards": 120, "quiz": 120, "chapters": 120,
     "meeting": 0, "meeting_ping": 20,
     "skill_course": 300, "skill_lesson": 120, "skill_ask": 60,
-    "proof_create": 300, "proof_submit": 300,
+    "proof_create": 300, "proof_submit": 300, "org_assessment": 300, "org_candidate": 300,
 }
 
 

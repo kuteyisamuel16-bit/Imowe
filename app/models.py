@@ -562,6 +562,7 @@ class ProofAssessment(Base):
     outcome = Column(String(20), nullable=True)            # meets | developing | not_yet | review
     appeal_note = Column(Text, nullable=True)
     appealed_at = Column(DateTime, nullable=True)
+    org_invite_id = Column(String(36), nullable=True, index=True)   # set when taken for an employer
     created_at = Column(DateTime, default=datetime.utcnow)
     submitted_at = Column(DateTime, nullable=True)
 
@@ -582,3 +583,54 @@ class ProofCredential(Base):
     status = Column(String(12), nullable=False, default="active")  # active | revoked
     issued_at = Column(DateTime, default=datetime.utcnow)
     revoked_at = Column(DateTime, nullable=True)
+
+
+# ---------------------------------------------------------------------------
+# Employer workspace. New tables only (plain-string ids, no foreign keys).
+# ---------------------------------------------------------------------------
+
+class Organisation(Base):
+    __tablename__ = "orgs"
+
+    id = Column(UUID(as_uuid=False), primary_key=True, default=gen_uuid)
+    owner_id = Column(String(36), unique=True, nullable=False, index=True)   # one workspace per person for now
+    name = Column(String(150), nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+
+class OrgAssessment(Base):
+    """A job-related assessment. Every applicant gets the SAME questions and rubric."""
+    __tablename__ = "org_assessments"
+
+    id = Column(UUID(as_uuid=False), primary_key=True, default=gen_uuid)
+    org_id = Column(String(36), nullable=False, index=True)
+    title = Column(String(150), nullable=False)             # the role, e.g. "Graphic Designer"
+    skill = Column(String(120), nullable=False)
+    level = Column(String(20), nullable=False, default="beginner")
+    context = Column(Text, nullable=True)                   # job description / criteria the employer gave
+    plan = Column(Text, nullable=False)                     # JSON, same shape as ProofAssessment.plan
+    status = Column(String(10), nullable=False, default="open")   # open | closed
+    rubric_version = Column(String(20), nullable=False, default="1.0")
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+
+class OrgInvite(Base):
+    __tablename__ = "org_invites"
+    __table_args__ = (UniqueConstraint("assessment_id", "email", name="uq_org_invite_email"),)
+
+    id = Column(UUID(as_uuid=False), primary_key=True, default=gen_uuid)
+    assessment_id = Column(String(36), nullable=False, index=True)
+    token = Column(String(40), unique=True, nullable=False, index=True)
+    email = Column(String(255), nullable=True)
+    name = Column(String(150), nullable=True)               # name the employer typed
+    user_id = Column(String(36), nullable=True, index=True) # set when the applicant starts
+    proof_id = Column(String(36), nullable=True)            # the applicant's ProofAssessment
+    status = Column(String(12), nullable=False, default="invited")   # invited | started | submitted
+    shared = Column(Boolean, nullable=False, default=False)         # applicant agreed to share the report
+    shared_at = Column(DateTime, nullable=True)
+    decision = Column(String(12), nullable=True)            # shortlisted | hold | declined (employer's own marker)
+    notes = Column(Text, nullable=True)                     # reviewer notes, never shown to the applicant
+    emailed_at = Column(DateTime, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    started_at = Column(DateTime, nullable=True)
+    submitted_at = Column(DateTime, nullable=True)
