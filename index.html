@@ -391,6 +391,14 @@
   /* ---------- video ---------- */
   .vstage{position:relative; border-radius:22px; overflow:hidden; min-height:300px; border:1px solid var(--line-hi);
     background:radial-gradient(420px 260px at 85% 0%, rgba(184,243,74,.14), transparent 60%), linear-gradient(135deg,#1c2745,#0c1322 65%,#13281a); padding:18px 18px 14px; display:flex; flex-direction:column;}
+  .vstage > *:not(.vs-bg):not(.vs-scrim){position:relative; z-index:2;}
+  .vs-bg{position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:0; transition:opacity .6s ease; z-index:0; background:var(--bg2);}
+  .vs-bg.on{opacity:1;}
+  .vs-scrim{position:absolute; inset:0; z-index:1; opacity:0; transition:opacity .6s ease; pointer-events:none;
+    background:linear-gradient(180deg, rgba(12,19,34,.62) 0%, rgba(12,19,34,.18) 38%, rgba(12,19,34,.78) 100%);}
+  .vstage.hasv .vs-scrim{opacity:1;}
+  .vstage.hasv .vs-body h3, .vstage.hasv .vs-body li{text-shadow:0 2px 14px rgba(0,0,0,.55);}
+  #vsClipStat{font-size:11.5px; color:var(--dim);}
   .vs-meta{display:flex; justify-content:space-between; align-items:center; font-size:12px; color:var(--dim);}
   .vs-meta b{color:var(--accent); font-weight:600; letter-spacing:.04em; text-transform:uppercase; font-size:11px;}
   .vs-body{flex:1; padding:18px 0 10px;}
@@ -1298,8 +1306,9 @@ h1,h2,h3,h4{letter-spacing:-.02em; font-weight:700;}
     <h3 id="videoTitle" style="margin-bottom:12px; font-size:18px;">Topic</h3>
     <div class="vs-load" id="vsLoad"><div class="vs-spin"></div><div id="vsLoadMsg">Writing your lesson…</div></div>
     <div id="vsPlayer" hidden>
-      <div class="vstage">
-        <div class="vs-meta"><b>IMOWE lesson</b><span id="vsCount">1 / 1</span></div>
+      <div class="vstage" id="vsStage">
+        <video class="vs-bg" id="vsVideo" muted playsinline loop preload="auto"></video><div class="vs-scrim"></div>
+        <div class="vs-meta"><b>IMOWE lesson</b><span id="vsClipStat"></span><span id="vsCount">1 / 1</span></div>
         <div class="vs-body"><h3 id="vsHeading"></h3><ul id="vsBullets"></ul></div>
         <div class="vs-cap" id="vsCap"></div>
         <div class="vs-prog" id="vsProg"></div>
@@ -1910,6 +1919,7 @@ const api = {
   deleteMaterial: (sid, mid) => apiRequest(`/study-spaces/${sid}/materials/${mid}`, { method:'DELETE' }),
   setFeedback: (mid, rating, reason) => apiRequest(`/ai-tutor/messages/${mid}/feedback`, { method:'PUT', body:{ rating, reason: reason || null } }),
   generateVideoLesson: (body) => apiRequest('/video-lessons/generate', { method:'POST', body }),
+  getVideoLesson: (id) => apiRequest(`/video-lessons/${id}`),
   createMeeting: (title) => apiRequest('/meetings', { method:'POST', body:{ title: title || null } }),
   joinMeeting: (code) => apiRequest('/meetings/join', { method:'POST', body:{ code } }),
   pingMeeting: (id) => apiRequest(`/meetings/${id}/ping`, { method:'POST' }),
@@ -3550,7 +3560,7 @@ function endCall(silent = false){
 /* =========================================================
    VIDEO EXPLANATION (UI ready; generation not built yet)
    ========================================================= */
-const vl = { lesson:null, idx:0, audio:null, urls:{}, playing:false, speed:1, token:0, last:null };
+const vl = { lesson:null, idx:0, audio:null, urls:{}, playing:false, speed:1, token:0, last:null, clips:{}, fetching:{}, pollTok:0 };
 const VL_SPEEDS = [1, 1.25, 1.5, 0.75];
 
 function openVideoFrom(wrap){
@@ -3563,6 +3573,7 @@ function openVideoFrom(wrap){
 function stopVideo(){
   vl.token++; vl.playing = false;
   if (vl.audio){ try{ vl.audio.pause(); }catch{} vl.audio = null; }
+  vlVideoPlay(false);
   if ($('vsPlay')) vlPaintPlay();
 }
 function vlPaintPlay(){ $('vsPlay').innerHTML = ic(vl.playing ? 'pause' : 'play', 26); }
@@ -3573,7 +3584,7 @@ function vlShowLoading(msg, retry){
     : `<div class="vs-spin"></div><div>${esc(msg)}</div>`;
 }
 async function startVideoLesson(o){
-  stopVideo(); vl.last = o; vl.lesson = null; vl.urls = {}; vl.idx = 0;
+  stopVideo(); vlResetClips(); vl.last = o; vl.lesson = null; vl.urls = {}; vl.idx = 0;
   $('videoTitle').textContent = o.question ? (o.question.length > 70 ? o.question.slice(0, 67) + '…' : o.question) : 'Video lesson';
   $('video-tab-summary').innerHTML = '<p class="muted">Key points appear once the lesson is ready.</p>';
   $('video-tab-transcript').innerHTML = '<p class="muted">The transcript appears once the lesson is ready.</p>';
@@ -3587,7 +3598,7 @@ async function startVideoLesson(o){
     $('vsLoad').hidden = true; $('vsPlayer').hidden = false;
     vlBuildPanels(); vlRender(false);
     vlPaintPlay(); vlSpeedPaint();
-    vlPrefetch(0);
+    vlPrefetch(0); vlWatchClips(lesson);
   }catch(ex){ vlShowLoading(ex.message || "Couldn't make the lesson.", true); }
 }
 function vlBuildPanels(){
@@ -3606,6 +3617,7 @@ function vlRender(reveal){
   $('vsCap').textContent = reveal ? '' : (vlSentences(sc.narration)[0] || '');
   document.querySelectorAll('#vsProg i').forEach((el, i) => { el.firstElementChild.style.width = i < vl.idx ? '100%' : '0'; });
   document.querySelectorAll('.vs-tr p').forEach((el, i) => el.classList.toggle('now', i === vl.idx));
+  vlShowClip(vl.idx);
 }
 function vlAudioUrl(i){
   if (!vl.urls[i]){
@@ -3650,7 +3662,61 @@ async function vlGoto(i, play){
   a.addEventListener('error', () => { if (token === vl.token){ vl.playing = false; vlPaintPlay(); toast("Couldn't play this part."); } });
   vlPaintPlay();
   try{ await a.play(); }catch{ vl.playing = false; vlPaintPlay(); return; }
+  vlVideoPlay(true);
   vlPrefetch(i + 1);
+}
+/* ---- AI video clips: one per scene, rendered in the background; the slides play meanwhile ---- */
+async function videoClipBlob(id, i){
+  const token = getToken();
+  const res = await fetch(`${API_BASE_URL}/video-lessons/${id}/clips/${i}`, { headers: token ? { 'Authorization':`Bearer ${token}` } : {} });
+  if (!res.ok) throw new Error('clip unavailable');
+  return res.blob();
+}
+function vlResetClips(){
+  vl.pollTok++;
+  Object.values(vl.clips).forEach(u => { try{ URL.revokeObjectURL(u); }catch{} });
+  vl.clips = {}; vl.fetching = {};
+  const v = $('vsVideo'); if (v){ try{ v.pause(); }catch{} v.removeAttribute('src'); delete v.dataset.i; v.classList.remove('on'); }
+  const st = $('vsStage'); if (st) st.classList.remove('hasv');
+  const cs = $('vsClipStat'); if (cs) cs.textContent = '';
+}
+function vlShowClip(i){
+  const v = $('vsVideo'), st = $('vsStage'); if (!v || !st) return;
+  const url = vl.clips[i];
+  if (!url){ v.classList.remove('on'); st.classList.remove('hasv'); try{ v.pause(); }catch{} v.removeAttribute('src'); delete v.dataset.i; return; }
+  if (v.dataset.i !== String(i)){ v.src = url; v.dataset.i = String(i); try{ v.load(); }catch{} }
+  v.classList.add('on'); st.classList.add('hasv');
+  if (vl.playing) v.play().catch(() => {});
+}
+function vlVideoPlay(on){
+  const v = $('vsVideo'); if (!v || !v.getAttribute('src')) return;
+  if (on) v.play().catch(() => {}); else { try{ v.pause(); }catch{} }
+}
+async function vlWatchClips(lesson){
+  const tok = ++vl.pollTok;
+  let cur = lesson;
+  for (let n = 0; n < 160; n++){
+    if (tok !== vl.pollTok || !vl.lesson) return;
+    const clips = cur.clips || [];
+    if (!clips.length) return;
+    const ready = clips.filter(c => c.status === 'ready').length;
+    const pending = clips.filter(c => c.status === 'pending').length;
+    const cs = $('vsClipStat');
+    if (cs) cs.textContent = pending ? `Rendering visuals ${ready}/${clips.length}` : (ready ? '' : 'Visuals unavailable');
+    for (const c of clips){
+      if (c.status !== 'ready' || vl.clips[c.scene_index] || vl.fetching[c.scene_index]) continue;
+      vl.fetching[c.scene_index] = true;
+      videoClipBlob(lesson.id, c.scene_index).then(b => {
+        if (tok !== vl.pollTok) return;
+        vl.clips[c.scene_index] = URL.createObjectURL(b);
+        if (vl.idx === c.scene_index) vlShowClip(c.scene_index);
+      }).catch(() => {}).finally(() => { delete vl.fetching[c.scene_index]; });
+    }
+    if (!pending) return;
+    await new Promise(r => setTimeout(r, 5000));
+    if (tok !== vl.pollTok) return;
+    try{ cur = await api.getVideoLesson(lesson.id); }catch{}
+  }
 }
 function vlFinish(){
   stopVideo(); vl.idx = vl.lesson.scenes.length - 1; vlRender(false);
@@ -3659,8 +3725,8 @@ function vlFinish(){
 }
 function vlToggle(){
   if (!vl.lesson) return;
-  if (vl.audio && vl.playing){ vl.audio.pause(); vl.playing = false; vlPaintPlay(); return; }
-  if (vl.audio && !vl.playing && vl.audio.currentTime > 0 && !vl.audio.ended){ vl.playing = true; vl.audio.play().catch(() => {}); vlPaintPlay(); return; }
+  if (vl.audio && vl.playing){ vl.audio.pause(); vl.playing = false; vlVideoPlay(false); vlPaintPlay(); return; }
+  if (vl.audio && !vl.playing && vl.audio.currentTime > 0 && !vl.audio.ended){ vl.playing = true; vl.audio.play().catch(() => {}); vlVideoPlay(true); vlPaintPlay(); return; }
   const done = vl.idx >= vl.lesson.scenes.length - 1 && $('vsCap').textContent.startsWith('Lesson complete');
   vlGoto(done ? 0 : vl.idx, true);
 }
