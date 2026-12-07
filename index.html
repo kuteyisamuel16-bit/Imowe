@@ -1637,13 +1637,26 @@ h1,h2,h3,h4{letter-spacing:-.02em; font-weight:700;}
 </div>
 
 <!-- paywall -->
+<div class="modal-backdrop" id="aiCostModal" role="dialog" aria-modal="true" aria-labelledby="aiCostTitle">
+  <div class="modal">
+    <h3 id="aiCostTitle">Use AI credits?</h3>
+    <p class="sub" id="aiCostMsg"></p>
+    <div class="plan" style="margin-top:12px;"><div class="ph"><b id="aiCostWhat">AI action</b><span class="pr" id="aiCostAmt">0<small> credits</small></span></div>
+      <p id="aiCostLeft" style="margin:6px 0 0;"></p></div>
+    <p class="muted" id="aiCostNote" style="font-size:12.5px; margin:10px 0 0;" hidden></p>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-ghost" id="aiCostNo">Cancel</button>
+      <button type="button" class="btn btn-lime" id="aiCostYes">Continue</button>
+    </div>
+  </div>
+</div>
 <div class="modal-backdrop" id="paywallModal">
   <div class="modal">
     <h3 id="paywallTitle">Choose a plan</h3>
     <p class="sub" id="paywallMsg"></p>
     <div class="modal-actions">
       <button type="button" class="btn btn-ghost" data-action="closePaywall">Not now</button>
-      <button type="button" class="btn btn-lime" data-action="seePlans">See plans</button>
+      <button type="button" class="btn btn-lime" data-action="seePlans">Plans &amp; top-ups</button>
     </div>
   </div>
 </div>
@@ -1931,7 +1944,7 @@ const api = {
   adminMe: () => apiRequest('/admin/me'),
   adminOverview: () => apiRequest('/admin/overview'),
   billingStatus: () => apiRequest('/billing/status'),
-  billingCheckout: (plan) => apiRequest('/billing/checkout', { method:'POST', body:{ plan } }),
+  billingCheckout: (item) => apiRequest('/billing/checkout', { method:'POST', body: typeof item === 'string' ? { kind:'semester', plan:item } : item }),
   billingVerify: (transaction_id, tx_ref) => apiRequest('/billing/verify', { method:'POST', body:{ transaction_id, tx_ref } }),
   getPrefs: () => apiRequest('/prefs'),
   setPrefs: (email_reminders) => apiRequest('/prefs', { method:'PUT', body:{ email_reminders } }),
@@ -1959,6 +1972,23 @@ const api = {
   threadMessages: (tid) => apiRequest(`/ai-tutor/threads/${tid}/messages`),
   deleteThread: (tid) => apiRequest(`/ai-tutor/threads/${tid}`, { method:'DELETE' }),
 };
+
+/* Show the AI cost before costly actions. Cancelling stops the request, so nothing is used. */
+const AI_COST_GUARD = {
+  generateSummary:['An AI summary','summary'], generateFlashcards:['A set of AI flashcards','flashcards'],
+  generateQuiz:['An AI quiz','quiz'], generateChapters:['Chapter summaries','chapters'],
+  spGenerate:['Building a new SkillPath course','skill_course','only if nobody has built it before'],
+  spLesson:['Opening a new lesson','skill_lesson','only if it has not been written yet'],
+  pfCreate:['A SkillProof assessment','proof_create'], pfSubmit:['Marking your SkillProof','proof_submit'],
+  empCreateJob:['An employer assessment','org_assessment'],
+};
+Object.entries(AI_COST_GUARD).forEach(([name, [label, key, note]]) => {
+  const fn = api[name];
+  api[name] = async (...a) => {
+    if (!(await confirmAiCost(label, key, note))) throw new Error('Cancelled. Nothing was used.');
+    return fn(...a);
+  };
+});
 
 async function narrate(text, voice){
   const token = getToken();
@@ -2054,6 +2084,8 @@ const ACTIONS = {
   closePaywall: () => $('paywallModal').classList.remove('show'),
   seePlans: () => { $('paywallModal').classList.remove('show'); if (call.active) endCall(true); go('plans'); },
   choosePlan: (el) => startCheckout(el.dataset.arg, el),
+  buyCredits: (el) => startCheckout({ kind:'credits', pack: el.dataset.arg }, el),
+  buyCourse: (el) => startCheckout({ kind:'course', course_id: sp.courseId }, el),
   openTerms: () => openTerms(),
   closeTerms: () => $('termsModal').classList.remove('show'),
   nav: (el) => { const t = el.dataset.arg; if (t === 'tutor') openTutor({}); else go(t); },
@@ -2735,6 +2767,7 @@ function renderCourseMaterials(){
 $('matSearch').addEventListener('input', renderCourseMaterials);
 
 async function narrateMaterialBtn(btn){
+  if (!(await confirmAiCost('Narrating this material', 'narration_material'))) return;
   const m = courseMaterials.find(x => String(x.id) === btn.dataset.id);
   if (!m) return;
   if (!m.extracted_text){ toast("No readable text yet (still processing, or nothing could be extracted)."); return; }
@@ -3402,7 +3435,11 @@ function addCallLine(who, text){
   p.innerHTML = `<b>${who === 'you' ? 'You' : 'IMOWE'}:</b> `; p.appendChild(document.createTextNode(text));
   box.appendChild(p); box.scrollTop = box.scrollHeight;
 }
-function startCall(){
+async function startCall(){
+  if (!(await confirmAiCost('A live AI voice session', 'tutor', 'for each thing you say'))) return;
+  startCallNow();
+}
+function startCallNow(){
   if (!SR){ toast('Voice calls need speech recognition. Try Chrome on Android or desktop. Text chat still works.'); return; }
   if (!user) return;
   call.active = true; call.muted = false; call.busy = false; call.turn++;
@@ -3563,8 +3600,40 @@ function endCall(silent = false){
 const vl = { lesson:null, idx:0, audio:null, urls:{}, playing:false, speed:1, token:0, last:null, clips:{}, fetching:{}, pollTok:0 };
 const VL_SPEEDS = [1, 1.25, 1.5, 0.75];
 
-function openVideoFrom(wrap){
+function askAiCost(d){
+  return new Promise(resolve => {
+    const m = $('aiCostModal'), yes = $('aiCostYes'), no = $('aiCostNo');
+    $('aiCostWhat').textContent = d.label;
+    $('aiCostAmt').innerHTML = `${esc(String(d.cost))}<small> credit${d.cost === 1 ? '' : 's'}</small>`;
+    $('aiCostMsg').textContent = '1 credit = 1 minute of AI use. Your included hours are used first.';
+    $('aiCostLeft').textContent = d.left;
+    const note = $('aiCostNote'); note.hidden = !d.note; note.textContent = d.note ? 'Only charged ' + d.note + '.' : '';
+    const done = (v) => {
+      m.classList.remove('show');
+      yes.onclick = no.onclick = m.onclick = null;
+      document.removeEventListener('keydown', onKey);
+      resolve(v);
+    };
+    const onKey = (e) => { if (e.key === 'Escape') done(false); };
+    yes.onclick = () => done(true);
+    no.onclick = () => done(false);
+    m.onclick = (e) => { if (e.target === m) done(false); };
+    document.addEventListener('keydown', onKey);
+    m.classList.add('show'); yes.focus();
+  });
+}
+async function confirmAiCost(label, key, note){
+  let s;
+  try{ s = await api.billingStatus(); }catch{ return true; }   // never block learning because the check failed
+  const cost = (s.costs && s.costs[key]) || 0;
+  if (!cost) return true;
+  const hrs = s.limit_hours == null ? null : Math.max(0, s.limit_hours - s.used_hours);
+  const left = (hrs == null ? '' : `${fmtHours(hrs)} included hours left · `) + `${s.credits} top-up credits`;
+  return askAiCost({ label, cost, left, note });
+}
+async function openVideoFrom(wrap){
   if (!wrap) return;
+  if (!(await confirmAiCost('A personalised video lesson', 'video'))) return;
   const text = wrap.querySelector('.bubble').textContent.trim();
   const prev = wrap.closest('.msg').previousElementSibling;
   const question = prev ? prev.querySelector('.bubble').textContent.replace(/^🎙️\s*/, '').trim() : '';
@@ -3944,7 +4013,7 @@ let paywallShownAt = 0;
 function showPaywall(detail){
   if (Date.now() - paywallShownAt < 4000) return;
   paywallShownAt = Date.now();
-  $('paywallTitle').textContent = detail.code === 'usage_limit' ? "You've used your hours" : 'Choose a plan';
+  $('paywallTitle').textContent = detail.code === 'usage_limit' ? 'Out of included AI hours' : 'Choose a plan';
   $('paywallMsg').textContent = detail.msg || '';
   $('paywallModal').classList.add('show');
 }
@@ -3975,12 +4044,12 @@ async function loadPlans(){
     const until = s.expires_at ? new Date(s.expires_at + (String(s.expires_at).endsWith('Z') ? '' : 'Z')).toLocaleDateString() : '';
     const stateText = s.status === 'expired' ? 'Ended' : s.plan === 'trial' ? `${s.days_left} day${s.days_left === 1 ? '' : 's'} left` : `Active until ${until}`;
     const usage = s.limit_hours
-      ? `<div class="bar"><i class="${pct >= 85 ? 'warn' : 'good'}" style="width:${pct}%"></i></div><p class="muted" style="margin:6px 0 0; font-size:12.5px;">${fmtHours(s.used_hours)} of ${fmtHours(s.limit_hours)} hours used${s.resets_at ? ' this month' : ''}.</p>`
-      : `<p class="muted" style="margin:6px 0 0; font-size:12.5px;">Unlimited use. ${fmtHours(s.used_hours)} hours used this month.</p>`;
+      ? `<div class="bar"><i class="${pct >= 85 ? 'warn' : 'good'}" style="width:${pct}%"></i></div><p class="muted" style="margin:6px 0 0; font-size:12.5px;">${fmtHours(s.used_hours)} of ${fmtHours(s.limit_hours)} included hours used${s.resets_at ? ' this month' : ''}.</p>`
+      : `<p class="muted" style="margin:6px 0 0; font-size:12.5px;">${fmtHours(s.used_hours)} hours used this month.</p>`;
     const cards = s.plans.map(p => `
       <div class="plan ${p.id === 'standard' ? 'best' : ''}">
         <div class="ph"><b>${esc(p.name)}</b><span class="pr">$${p.price}<small> / semester</small></span></div>
-        <p>${p.hours ? `${p.hours} hours of AI use every month.` : 'Unlimited AI use.'} Tutor, voice calls, video lessons, quizzes, summaries and study meetings. One semester is 4 months.</p>
+        <p>Includes ${p.hours} hours of AI use every month (tutor, voice, video lessons, quizzes, summaries). One 4-month semester.</p>
         <button class="btn ${p.id === 'standard' ? 'btn-lime' : 'btn-ghost'} btn-block" data-action="choosePlan" data-arg="${p.id}">${s.plan === p.id && s.status === 'active' ? 'Renew ' : 'Choose '}${esc(p.name)}</button>
       </div>`).join('');
     box.innerHTML = `
@@ -3988,14 +4057,19 @@ async function loadPlans(){
         <div class="card-head"><h3>${esc(s.plan_name)}</h3><span class="muted">${esc(stateText)}</span></div>
         ${usage}
       </div>
+      <div class="card"><div class="card-head"><h3>AI top-up credits</h3><span class="muted">${s.credits} left</span></div>
+        <p class="muted" style="font-size:12.5px; line-height:1.5; margin:0 0 8px;">1 credit = 1 minute of AI use. Credits are used only after your included hours run out, and they never expire. Typical cost: tutor question ${s.costs.tutor} credit, video lesson ${s.costs.video} credits, quiz or summary ${s.costs.quiz} credits.</p>
+        ${s.packs.map(k => `<button class="btn btn-ghost btn-block" style="margin-top:8px;" data-action="buyCredits" data-arg="${esc(k.id)}">${esc(k.name)} · $${k.price}</button>`).join('')}
+      </div>
+      <p class="muted" style="margin-top:14px; font-size:12.5px; line-height:1.5;">SkillPath courses are bought separately ($15 short, $50 intermediate, $130 advanced) from the course page. The course price never changes your AI allowance.</p>
       ${cards}
       <p class="muted" style="margin-top:14px; font-size:12.5px; line-height:1.5;">Payments are handled securely by Flutterwave. Your first 7 days are free. Reading your own materials never uses your hours. Choosing a different plan starts a new semester on that plan. See the Terms for details.</p>`;
   }catch(ex){ box.innerHTML = `<p class="muted">Could not load your plan. ${esc(ex.message || '')}</p>`; }
 }
-async function startCheckout(plan, btn){
+async function startCheckout(item, btn){
   if (btn){ btn.disabled = true; btn.dataset.t = btn.textContent; btn.textContent = 'Opening payment…'; }
   try{
-    const { link } = await api.billingCheckout(plan);
+    const { link } = await api.billingCheckout(item);
     window.location.href = link;
   }catch(ex){
     toast(ex.message || 'Could not start the payment.');
@@ -4006,8 +4080,10 @@ async function handlePayReturn(p){
   if (!p) return;
   if (String(p.status).toLowerCase() !== 'successful' || !p.transaction_id || !p.tx_ref){ toast('Payment was not completed.'); go('plans'); return; }
   toast('Confirming your payment…');
-  try{ await api.billingVerify(p.transaction_id, p.tx_ref); toast('Payment received. Thank you!'); }
+  let bought = null;
+  try{ const r = await api.billingVerify(p.transaction_id, p.tx_ref); bought = r.purchase; toast('Payment received. Thank you!'); }
   catch(ex){ toast(ex.message || 'We could not confirm the payment yet.'); }
+  if (bought && bought.kind === 'course' && bought.ref){ sp.courseId = bought.ref; go('skillcourse', { noload:true }); try{ renderSpCourse(await api.spCourse(bought.ref)); return; }catch{} }
   go('plans');
 }
 
@@ -4642,7 +4718,8 @@ function renderSpCourse(c){
   const sources = (c.sources || []).filter(x => /^https:\/\//.test(x.url));
   const [icon, grad] = spLook(c.category);
   let cta = '';
-  if (!enr) cta = `<button class="btn btn-lime btn-block" data-action="spEnroll" data-start="1" style="margin-top:16px; padding:15px;">Start course ${ic('chev', 18)}</button>`;
+  if (!enr && c.buy_required && !c.owned && c.price) cta = `<button class="btn btn-lime btn-block" data-action="buyCourse" style="margin-top:16px; padding:15px;">Buy this course · $${c.price}</button><p class="muted" style="font-size:12.5px; margin-top:6px;">One payment. Includes every lesson and the knowledge checks, plus the same baseline AI allowance as every other course.</p>`;
+  else if (!enr) cta = `<button class="btn btn-lime btn-block" data-action="spEnroll" data-start="1" style="margin-top:16px; padding:15px;">Start course ${ic('chev', 18)}</button>`;
   else if (c.next_lesson_id) cta = `<button class="btn btn-lime btn-block" data-action="spLesson" data-id="${esc(c.next_lesson_id)}" style="margin-top:16px; padding:15px;">${pr.done ? 'Continue' : 'Start'}: ${esc(nextTitle)} ${ic('chev', 18)}</button>`;
   else if (done) cta = `<div class="card"><strong>You finished every lesson. Well done!</strong><p class="muted" style="margin-top:4px;">Now show what you can do with a SkillProof assessment.</p></div>`;
   $('spCourseBody').innerHTML = `
@@ -5089,7 +5166,7 @@ async function loadEmployer(){
           <select id="empJobLevel" aria-label="Level"><option value="beginner">Beginner</option><option value="intermediate">Intermediate</option><option value="advanced">Advanced</option></select>
           <textarea class="pf-ta" id="empJobCtx" rows="4" maxlength="1500" placeholder="Job-related requirements (optional). Describe the work, not the person."></textarea>
           <button class="btn btn-lime btn-block" id="empJobBtn" data-action="empCreateJob">Prepare assessment</button><div class="form-error" id="empJobErr"></div></div>
-        <p class="sp-note">Takes about a minute. It uses your plan's hours.</p></div>
+        <p class="sp-note">Takes about a minute. It uses your included AI hours.</p></div>
       <div class="sp-sub">Your assessments</div>
       ${jobs.length ? jobs.map(j => `<div class="row" data-action="empOpenJob" data-id="${esc(j.id)}">
           <div class="row-ico dark">${ic('group', 22)}</div>
