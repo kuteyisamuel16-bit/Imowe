@@ -106,6 +106,7 @@ tutor_limit = user_limit("tutor", (15, 60), (150, 24 * 3600), label="the AI Tuto
 quiz_generate_limit = user_limit("quiz_generate", (5, 600), (30, 24 * 3600), label="quiz generation")
 narration_limit = user_limit("narration", (10, 60), (100, 24 * 3600), label="read aloud")
 # Summarising a whole material costs a Grok call (plain read-aloud is free), so it is stricter.
+explain_limit = user_limit("explain", (6, 60), (80, 24 * 3600), label="explanations")
 narration_summary_limit = user_limit("narration_summary", (5, 60), (30, 24 * 3600), label="audio summaries")
 summary_generate_limit = user_limit("summary", (3, 600), (20, 24 * 3600), label="summaries")
 video_generate_limit = user_limit("video_lesson", (3, 600), (15, 24 * 3600), label="video lessons")

@@ -200,6 +200,62 @@ def generate_narration_script(text: str, title: str) -> str:
         return ""
 
 
+def explain_passage(passage: str, title: str, question: str = "") -> dict | None:
+    """
+    Explains a passage a student has just listened to, in plain language.
+    Breaks down difficult words and long or complex sentences when they matter.
+    Returns {"explanation": str, "terms": [{"term","meaning"}], "sentences": [{"original","plain"}]}
+    or None if generation fails.
+    """
+    if not client or not (passage or "").strip():
+        return None
+    ask = (f"The student also asks: {question.strip()[:400]}\n" if (question or "").strip() else "")
+    prompt = (
+        f"A university student is listening to '{title}' being read aloud and paused to ask you to explain "
+        "what was just read. Explain the passage clearly, the way a patient tutor would: plain words, short "
+        "sentences, and a simple everyday example if it helps. "
+        f"{ask}"
+        "Then, ONLY where it genuinely helps understanding, break down: (a) difficult or technical words "
+        "and phrases, giving a simple meaning, and (b) long or complicated sentences, rewriting each in plain "
+        "English step by step. Skip anything easy; if nothing is hard, return empty lists. "
+        "Stay faithful to the passage; do not invent facts it does not support.\n\n"
+        'Reply with JSON only, no markdown fences: {"explanation": "...", '
+        '"terms": [{"term": "...", "meaning": "..."}], '
+        '"sentences": [{"original": "...", "plain": "..."}]}. '
+        "At most 6 terms and 3 sentences.\n\n"
+        f"PASSAGE:\n{passage[:3000]}"
+    )
+    try:
+        raw = client.chat(prompt, max_tokens=1500, timeout=40)
+    except Exception:
+        logger.exception("explain_passage failed")
+        return None
+    import re
+    raw = (raw or "").strip()
+    if raw.startswith("```"):
+        raw = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw, flags=re.S).strip()
+    data = None
+    try:
+        data = json.loads(raw)
+    except Exception:
+        m = re.search(r"\{.*\}", raw, re.S)
+        if m:
+            try:
+                data = json.loads(m.group(0))
+            except Exception:
+                data = None
+    if not isinstance(data, dict):
+        return {"explanation": raw[:2000], "terms": [], "sentences": []} if raw else None
+    terms = [{"term": str(t.get("term", "")).strip()[:80], "meaning": str(t.get("meaning", "")).strip()[:300]}
+             for t in (data.get("terms") or []) if isinstance(t, dict) and t.get("term") and t.get("meaning")][:6]
+    sents = [{"original": str(t.get("original", "")).strip()[:500], "plain": str(t.get("plain", "")).strip()[:600]}
+             for t in (data.get("sentences") or []) if isinstance(t, dict) and t.get("original") and t.get("plain")][:3]
+    explanation = str(data.get("explanation", "")).strip()[:2500]
+    if not explanation:
+        return None
+    return {"explanation": explanation, "terms": terms, "sentences": sents}
+
+
 def generate_quiz_questions(context_text: str, num_questions: int = 5) -> list[dict]:
     """
     Asks the model for multiple-choice questions grounded in the given text.
