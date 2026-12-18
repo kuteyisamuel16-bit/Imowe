@@ -10,7 +10,8 @@ from app.config import settings
 from app.database import get_db
 from app.deps import get_current_user
 from app import models, ai
-from app.ratelimit import narration_limit, narration_summary_limit
+from app.ratelimit import narration_limit, narration_summary_limit, explain_limit
+from app import entitlements
 
 logger = logging.getLogger("imowe.narration")
 
@@ -146,3 +147,40 @@ async def speak_material_summary(
         raise HTTPException(status_code=502, detail="Could not generate a summary for narration.")
 
     return await _speak(script, DEFAULT_VOICE)
+
+
+class ExplainIn(BaseModel):
+    material_id: str
+    passage: str
+    question: str | None = None
+
+
+@router.post("/explain", dependencies=[Depends(explain_limit), Depends(entitlements.gate("explain"))])
+async def explain(
+    payload: ExplainIn,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user),
+):
+    """
+    The student paused a read-aloud and asked what it just read. Explains that passage in plain
+    language and breaks down hard words / long sentences where it helps.
+    """
+    passage = " ".join((payload.passage or "").split())
+    if not passage:
+        raise HTTPException(status_code=400, detail="passage is required")
+    material = (
+        db.query(models.Material)
+        .join(models.StudySpace, models.Material.study_space_id == models.StudySpace.id)
+        .filter(models.Material.id == payload.material_id, models.StudySpace.user_id == current_user.id)
+        .first()
+    )
+    if not material:
+        raise HTTPException(status_code=404, detail="Material not found.")
+    if not ai.is_configured():
+        raise HTTPException(status_code=503, detail="Explanations aren't configured yet - XAI_API_KEY is missing.")
+
+    import asyncio
+    result = await asyncio.to_thread(ai.explain_passage, passage[-2500:], material.filename, payload.question or "")
+    if not result:
+        raise HTTPException(status_code=502, detail="Couldn't explain that right now. Please try again.")
+    return result
