@@ -1640,6 +1640,41 @@ h1,h2,h3,h4{letter-spacing:-.02em; font-weight:700;}
 </div>
 
 <!-- paywall -->
+<!-- listen mode chooser -->
+<div class="modal-backdrop" id="listenModeModal" role="dialog" aria-modal="true" aria-labelledby="lmTitle">
+  <div class="modal">
+    <h3 id="lmTitle">How should I read it?</h3>
+    <p class="sub" id="lmSub">Pick how you want to listen to this document.</p>
+    <div style="display:grid; gap:10px;">
+      <button type="button" class="btn btn-lime" id="lmVerbatim" style="flex-direction:column; align-items:flex-start; text-align:left; padding:14px 16px;">
+        Word for word<small style="font-weight:400; opacity:.8; font-size:12px; margin-top:2px;">Reads the whole document exactly as written</small></button>
+      <button type="button" class="btn btn-ghost" id="lmSummary" style="flex-direction:column; align-items:flex-start; text-align:left; padding:14px 16px;">
+        Summary, chapter by chapter<small style="font-weight:400; opacity:.8; font-size:12px; margin-top:2px;">The key ideas explained simply</small></button>
+    </div>
+    <div class="modal-actions" style="margin-top:14px;"><button type="button" class="btn btn-ghost" id="lmCancel">Cancel</button></div>
+  </div>
+</div>
+<div id="readBar" hidden style="position:fixed; left:12px; right:12px; bottom:84px; z-index:350; background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:10px 12px; display:none; align-items:center; gap:10px;">
+  <button class="mini" id="rbPlay" aria-label="Play or pause"></button>
+  <div style="flex:1; min-width:0;"><strong style="font-size:13px; display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" id="rbTitle">Reading</strong><span class="muted" style="font-size:12px;" id="rbPart"></span></div>
+  <button class="mini" id="rbExplain">Explain</button>
+  <button class="mini" id="rbStop">Stop</button>
+</div>
+<div class="modal-backdrop sheet-backdrop" id="explainModal" role="dialog" aria-modal="true" aria-labelledby="exTitle">
+  <div class="modal" style="border-radius:24px 24px 0 0; max-width:560px;">
+    <h3 id="exTitle">Here's what that meant</h3>
+    <p class="sub" id="exSub">Based on the part you just heard.</p>
+    <div id="exBody"><p class="muted">Thinking…</p></div>
+    <div class="field" style="margin-top:14px;"><label for="exAsk">Still unsure? Ask a question about it</label>
+      <input type="text" id="exAsk" placeholder="e.g. Can you give me an example?" autocomplete="off"></div>
+    <div class="modal-actions" style="flex-wrap:wrap;">
+      <button type="button" class="btn btn-ghost" id="exAskBtn">Ask</button>
+      <button type="button" class="btn btn-ghost" id="exListen">Listen</button>
+      <button type="button" class="btn btn-lime" id="exContinue">Continue reading</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-backdrop" id="aiCostModal" role="dialog" aria-modal="true" aria-labelledby="aiCostTitle">
   <div class="modal">
     <h3 id="aiCostTitle">Use AI credits?</h3>
@@ -1957,6 +1992,7 @@ const api = {
   deleteDeadline: (id) => apiRequest(`/deadlines/${id}`, { method:'DELETE' }),
   updateProfile: (body) => apiRequest('/profile', { method:'PUT', body }),
   changePassword: (current_password, new_password) => apiRequest('/profile/change-password', { method:'POST', body:{ current_password, new_password } }),
+  explainPassage: (material_id, passage, question) => apiRequest('/narration/explain', { method:'POST', body:{ material_id, passage, question: question || null } }),
   getChapters: (sid, mid) => apiRequest(`/study-spaces/${sid}/materials/${mid}/chapters`),
   generateChapters: (sid, mid) => apiRequest(`/study-spaces/${sid}/materials/${mid}/chapters/generate`, { method:'POST' }),
   getMaterial: (sid, mid) => apiRequest(`/study-spaces/${sid}/materials/${mid}`),
@@ -2769,15 +2805,186 @@ function renderCourseMaterials(){
 }
 $('matSearch').addEventListener('input', renderCourseMaterials);
 
-async function narrateMaterialBtn(btn){
-  if (!(await confirmAiCost('Narrating this material', 'narration_material'))) return;
-  const m = courseMaterials.find(x => String(x.id) === btn.dataset.id);
+/* ---- Listen: choose word-for-word or summary ---- */
+function askListenMode(title){
+  return new Promise(resolve => {
+    const m = $('listenModeModal');
+    $('lmSub').textContent = title ? `"${title}"` : 'Pick how you want to listen to this document.';
+    const done = (v) => { m.classList.remove('show'); $('lmVerbatim').onclick = $('lmSummary').onclick = $('lmCancel').onclick = m.onclick = null; document.removeEventListener('keydown', onKey); resolve(v); };
+    const onKey = (e) => { if (e.key === 'Escape') done(null); };
+    $('lmVerbatim').onclick = () => done('verbatim');
+    $('lmSummary').onclick = () => done('summary');
+    $('lmCancel').onclick = () => done(null);
+    m.onclick = (e) => { if (e.target === m) done(null); };
+    document.addEventListener('keydown', onKey);
+    m.classList.add('show');
+  });
+}
+/* split text into pieces under the voice limit, breaking at sentence ends */
+function chunkForSpeech(text, max = 3500){
+  const out = []; let rest = (text || '').replace(/\s+/g, ' ').trim();
+  while (rest.length > max){
+    let cut = Math.max(rest.lastIndexOf('. ', max), rest.lastIndexOf('? ', max), rest.lastIndexOf('! ', max));
+    if (cut < max * 0.5) cut = rest.lastIndexOf(' ', max);
+    if (cut < 1) cut = max;
+    out.push(rest.slice(0, cut + 1).trim()); rest = rest.slice(cut + 1).trim();
+  }
+  if (rest) out.push(rest);
+  return out;
+}
+const reader = { token: 0, audio: null, paused: false, parts: [], i: 0, material: null };
+function stopReading(){
+  reader.token++; reader.paused = false; reader.parts = []; reader.material = null; reader.audio = null; reader.resumeCurrent = null;
+  if (reader.audio){ try{ reader.audio.pause(); }catch{} reader.audio = null; }
+  stopExplainAudio();
+  const b = $('readBar'); b.style.display = 'none'; b.hidden = true;
+}
+/* plays an array of text parts one after another, with pause / explain / stop */
+async function readParts(m, parts, title){
+  stopReading();
+  const my = reader.token;
+  parts = (parts || []).filter(p => p && p.trim());
+  if (!parts.length){ toast('Nothing to read.'); return; }
+  reader.parts = parts; reader.material = m;
+  const bar = $('readBar'); bar.hidden = false; bar.style.display = 'flex';
+  $('rbTitle').textContent = title || m.filename;
+  const paint = () => { $('rbPlay').innerHTML = ic(reader.paused ? 'play' : 'pause', 14); };
+  reader.paint = paint;
+  $('rbPlay').onclick = () => {
+    if (!reader.audio) return;
+    reader.paused = !reader.paused;
+    if (reader.paused) reader.audio.pause(); else reader.audio.play().catch(() => {});
+    paint();
+  };
+  $('rbExplain').onclick = openExplain;
+  $('rbStop').onclick = stopReading;
+  paint();
+  let next = narrate(parts[0]);
+  try{
+    for (let i = 0; i < parts.length; i++){
+      $('rbPart').textContent = `Part ${i + 1} of ${parts.length}${i === 0 ? ' · loading…' : ''}`;
+      const blob = await next;
+      if (reader.token !== my) return;
+      if (i + 1 < parts.length) next = narrate(parts[i + 1]);   // load the next part while this one plays
+      const url = URL.createObjectURL(blob);
+      const a = new Audio(url); reader.audio = a; reader.i = i; activeAudio = a;
+      await new Promise((resolve, reject) => {
+        a.addEventListener('ended', resolve); a.addEventListener('error', () => reject(new Error('Playback failed.')));
+        const go = () => a.play().then(() => { $('rbPart').textContent = `Part ${i + 1} of ${parts.length}`; }).catch(reject);
+        if (reader.paused){ reader.resumeCurrent = go; } else go();
+      });
+      URL.revokeObjectURL(url);
+      if (reader.token !== my) return;
+    }
+    stopReading();
+  }catch(ex){
+    if (reader.token === my){ stopReading(); toast(`Couldn't read it all: ${ex.message}`); }
+  }
+}
+/* the text the student has heard so far in the current part (ending at the sentence being read) */
+function textHeardSoFar(){
+  const cur = reader.parts[reader.i] || '';
+  const a = reader.audio;
+  const ratio = a && a.duration ? a.currentTime / a.duration : 0;
+  let upto = Math.max(1, Math.floor(cur.length * ratio));
+  const ends = ['. ', '? ', '! '].map(e => cur.indexOf(e, upto)).filter(x => x >= 0);
+  if (ends.length) upto = Math.min(...ends) + 1;
+  let heard = cur.slice(0, upto);
+  if (heard.length < 600 && reader.i > 0) heard = (reader.parts[reader.i - 1] || '').slice(-900) + ' ' + heard;
+  heard = heard.slice(-1800).trim();
+  const firstEnd = heard.search(/[.!?]\s/);            // start on a clean sentence if we cut mid-way
+  if (heard.length >= 1800 && firstEnd > -1 && firstEnd < 250) heard = heard.slice(firstEnd + 2);
+  return heard;
+}
+let exAudio = null, exPassage = '', exText = '';
+function stopExplainAudio(){ if (exAudio){ try{ exAudio.pause(); }catch{} exAudio = null; } }
+function pauseReading(){
+  if (reader.audio && !reader.paused){ reader.paused = true; reader.audio.pause(); }
+  if (reader.paint) reader.paint();
+}
+function resumeReading(){
+  stopExplainAudio();
+  if (!reader.parts.length) return;
+  reader.paused = false;
+  if (reader.audio && reader.audio.paused) reader.audio.play().catch(() => {});
+  if (reader.resumeCurrent){ const g = reader.resumeCurrent; reader.resumeCurrent = null; g(); }
+  if (reader.paint) reader.paint();
+}
+function renderExplain(r){
+  exText = [r.explanation, ...(r.terms || []).map(t => `${t.term}: ${t.meaning}`), ...(r.sentences || []).map(x => x.plain)].join(' ');
+  $('exBody').innerHTML = `<p class="sum-overview">${esc(r.explanation)}</p>
+    ${r.terms && r.terms.length ? `<div class="card" style="margin-top:12px;"><div class="card-head"><h3>Hard words</h3></div>${r.terms.map(t => `<div class="term"><strong>${esc(t.term)}</strong><span>${esc(t.meaning)}</span></div>`).join('')}</div>` : ''}
+    ${r.sentences && r.sentences.length ? `<div class="card" style="margin-top:12px;"><div class="card-head"><h3>In plain English</h3></div>${r.sentences.map(x => `<div class="term"><strong style="font-weight:500; opacity:.8;">“${esc(x.original)}”</strong><span>${esc(x.plain)}</span></div>`).join('')}</div>` : ''}`;
+}
+async function askExplain(question){
+  if (!reader.material) return;
+  $('exBody').innerHTML = '<p class="muted">Thinking…</p>'; $('exListen').disabled = true;
+  try{ renderExplain(await api.explainPassage(reader.material.id, exPassage, question)); }
+  catch(ex){ $('exBody').innerHTML = `<p class="muted">${esc(ex.message)}</p>`; exText = ''; }
+  finally{ $('exListen').disabled = false; }
+}
+function openExplain(){
+  if (!reader.parts.length) return;
+  if (!reader.audio){ toast('Let it start playing first, then pause and explain.'); return; }
+  pauseReading();
+  exPassage = textHeardSoFar(); exText = '';
+  $('exAsk').value = '';
+  $('exSub').textContent = `“…${exPassage.slice(-90)}”`;
+  $('explainModal').classList.add('show');
+  askExplain('');
+}
+$('exAskBtn').addEventListener('click', () => { const q = $('exAsk').value.trim(); if (q) askExplain(q); });
+$('exAsk').addEventListener('keydown', (e) => { if (e.key === 'Enter'){ e.preventDefault(); $('exAskBtn').click(); } });
+$('exListen').addEventListener('click', async () => {
+  if (!exText) return;
+  const btn = $('exListen'), label = btn.textContent; btn.disabled = true; btn.textContent = '⏳';
+  try{ stopExplainAudio(); const a = await playBlob(await narrate(exText.slice(0, 3500))); exAudio = a; }
+  catch(ex){ toast(`Couldn't generate audio: ${ex.message}`); }
+  finally{ btn.disabled = false; btn.textContent = label; }
+});
+$('exContinue').addEventListener('click', () => { $('explainModal').classList.remove('show'); resumeReading(); });
+$('explainModal').addEventListener('click', (e) => { if (e.target === $('explainModal')) stopExplainAudio(); });
+async function readWordForWord(m){
+  await readParts(m, chunkForSpeech(cleanForSpeech(m.extracted_text)), m.filename);
+}
+/* summary, one chapter after another (uses saved chapter summaries; writes them first if this is a long document) */
+async function readChapterSummaries(m){
+  const sid = currentCourseId;
+  let data = null;
+  try{ data = await api.getChapters(sid, m.id); }catch{}
+  if ((!data || !(data.chapters || []).length) && (m.extracted_text || '').length >= CHAPTER_MIN_CHARS){
+    toast('Writing chapter summaries first…');
+    try{ data = await api.generateChapters(sid, m.id); }
+    catch(ex){ if (/^Cancelled/.test(ex.message)) return; toast(ex.message); return; }
+  }
+  const list = (data && data.chapters) || [];
+  if (!list.length) return false;     // short document: caller falls back to the single audio summary
+  const parts = [];
+  list.forEach((c, i) => {
+    const kp = (c.key_points || []).length ? ' Key points: ' + c.key_points.join('. ') + '.' : '';
+    parts.push(...chunkForSpeech(cleanForSpeech(`Chapter ${i + 1}. ${c.title}. ${c.summary}${kp}`)));
+  });
+  await readParts(m, parts, `${m.filename} · summary`);
+  return true;
+}
+/* one entry point for every Listen button */
+async function listenWithChoice(m, btn){
   if (!m) return;
   if (!m.extracted_text){ toast("No readable text yet (still processing, or nothing could be extracted)."); return; }
-  const html = btn.innerHTML; btn.disabled = true; btn.textContent = '⏳';
+  const mode = await askListenMode(m.filename);
+  if (!mode) return;
+  if (!(await confirmAiCost(mode === 'verbatim' ? 'Reading this document word for word' : 'Narrating a summary of this document', 'narration_material'))) return;
+  if (mode === 'verbatim'){ readWordForWord(m); return; }
+  stopReading();
+  if (await readChapterSummaries(m) !== false) return;
+  const html = btn ? btn.innerHTML : null;
+  if (btn){ btn.disabled = true; btn.textContent = '⏳'; } else toast('Preparing audio summary…');
   try{ const blob = await narrateMaterial(m.id); await playBlob(blob); }
   catch(ex){ toast(`Couldn't generate narration: ${ex.message}`); }
-  finally{ btn.disabled = false; btn.innerHTML = html; }
+  finally{ if (btn){ btn.disabled = false; btn.innerHTML = html; } }
+}
+async function narrateMaterialBtn(btn){
+  await listenWithChoice(courseMaterials.find(x => String(x.id) === btn.dataset.id), btn);
 }
 
 $('addMaterialForm').addEventListener('submit', async (e) => {
@@ -2940,13 +3147,7 @@ async function generateChapterSummaries(btn){
   }catch(ex){ toast(ex.message); btn.disabled = false; btn.textContent = 'Try again'; }
 }
 
-async function listenToMaterial(){
-  if (!viewingMaterial) return;
-  if (!viewingMaterial.extracted_text){ toast("No readable text yet (still processing, or nothing could be extracted)."); return; }
-  toast('Preparing audio summary…');
-  try{ const blob = await narrateMaterial(viewingMaterial.id); await playBlob(blob); }
-  catch(ex){ toast(`Couldn't generate narration: ${ex.message}`); }
-}
+async function listenToMaterial(){ await listenWithChoice(viewingMaterial, null); }
 
 /* =========================================================
    RECORD LECTURE (browser speech recognition, no API key)
